@@ -1,6 +1,6 @@
 import numpy as np
 from dataclasses import dataclass
-from typing import Dict, Union
+from typing import Dict, Optional, Union
 
 # Constantes físicas
 C_SPEED = 299792458.0  # Velocidad de la luz (m/s)
@@ -28,7 +28,7 @@ class GroundStationReceiver:
     bandwidth_hz: float         # Ancho de banda del canal (Hz)
     rx_losses_db: float = 1.5   # Pérdidas de cable, apuntamiento y atmosféricas (dB)
     required_ebn0_db: float = 10.0 # Eb/N0 mínimo requerido por el módem/demodulador (dB)
-    bit_rate_bps: float = None  # Tasa de bits (bps). Si es None, se asume Rb = Bandwidth
+    bit_rate_bps: Optional[float] = None  # Tasa de bits (bps). Si es None, se asume Rb = Bandwidth
 
 
 class LinkBudgetCalculator:
@@ -42,12 +42,17 @@ class LinkBudgetCalculator:
         Calcula las pérdidas de propagación en espacio libre (FSPL) en dB.
         Acepta tanto un valor flotante como un array de NumPy de distancias.
         """
+        range_km = np.asarray(range_km, dtype=float) if not np.isscalar(range_km) else float(range_km)
+        if np.any(np.asarray(range_km) <= 0) or frequency_mhz <= 0:
+            raise ValueError("La distancia y la frecuencia deben ser positivas.")
         return 32.44 + 20 * np.log10(range_km) + 20 * np.log10(frequency_mhz)
 
     def evaluate_link(self, range_km: Union[float, np.ndarray]) -> Dict[str, Union[float, np.ndarray]]:
         """
         Calcula el balance completo del radioenlace para una distancia o vector de distancias.
         """
+        if self.rx.system_noise_temp_k <= 0 or self.rx.bandwidth_hz <= 0:
+            raise ValueError("Tsys y el ancho de banda deben ser positivos.")
         # 1. Pérdidas de espacio libre (FSPL)
         fspl_db = self.calculate_fspl(range_km, self.tx.frequency_mhz)
 
@@ -63,7 +68,9 @@ class LinkBudgetCalculator:
         cn_ratio_db = pr_dbw - noise_power_dbw
 
         # 5. Relación Eb/N0
-        bit_rate = self.rx.bit_rate_bps if self.rx.bit_rate_bps else self.rx.bandwidth_hz
+        bit_rate = self.rx.bit_rate_bps if self.rx.bit_rate_bps is not None else self.rx.bandwidth_hz
+        if bit_rate <= 0:
+            raise ValueError("La tasa de bits debe ser positiva.")
         ebn0_db = cn_ratio_db + 10 * np.log10(self.rx.bandwidth_hz / bit_rate)
 
         # 6. Margen de Enlace
@@ -79,3 +86,11 @@ class LinkBudgetCalculator:
             "ebn0_db": np.round(ebn0_db, 2),
             "link_margin_db": np.round(link_margin_db, 2)
         }
+
+
+def doppler_shift_hz(range_rate_km_s: Union[float, np.ndarray], frequency_mhz: float):
+    """
+    Desplazamiento Doppler (Hz) para una velocidad radial dada.
+    Velocidad radial positiva = el satélite se aleja (desplazamiento negativo).
+    """
+    return -np.asarray(range_rate_km_s) * 1000.0 / C_SPEED * frequency_mhz * 1e6

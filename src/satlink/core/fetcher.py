@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -14,6 +15,9 @@ _FAILURE_RETRY_SECONDS = 2 * 60 * 60
 _refresh_locks = {}
 _refresh_locks_guard = threading.Lock()
 _failed_fetch_until = {}
+
+
+_GROUP_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 
 
 def _cache_path(group_name: str) -> Path:
@@ -135,6 +139,8 @@ def _refresh_in_background(group_name: str):
 
 def fetch_tle_by_group(group_name: str = "stations"):
     """Return cached TLEs and refresh them no more than CelesTrak requires."""
+    if not _GROUP_RE.match(group_name):
+        raise ValueError(f"Grupo CelesTrak no válido: {group_name!r}")
     cached_satellites, fetched_at = _read_cache(group_name)
     now = time.time()
     if cached_satellites:

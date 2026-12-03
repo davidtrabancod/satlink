@@ -1,0 +1,16 @@
+[theme]
+base = "dark"
+primaryColor = "#67d4ff"
+backgroundColor = "#020d1b"
+secondaryBackgroundColor = "#071c2d"
+textColor = "#edf8ff"
+
+[server]
+enableXsrfProtection = true
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

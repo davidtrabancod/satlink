@@ -1,91 +1,128 @@
-from datetime import datetime, timezone
-from typing import List, Dict
-import pandas as pd
+from datetime import datetime, timedelta, timezone
+from typing import Dict, List, Optional
+
 import numpy as np
-from skyfield.api import EarthSatellite, load, wgs84
+import pandas as pd
+from skyfield.api import EarthSatellite, wgs84
+
+from satlink.core.timescale import get_timescale
+
+
+def _as_utc(dt: datetime) -> datetime:
+    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+
 
 class PassPredictor:
     def __init__(self, name: str, line1: str, line2: str):
-        self.ts = load.timescale()
+        self.ts = get_timescale()
         self.satellite = EarthSatellite(line1, line2, name, self.ts)
 
+    def _station(self, lat: float, lon: float, alt_m: float):
+        if not -90.0 <= lat <= 90.0:
+            raise ValueError("La latitud debe estar entre -90° y 90°.")
+        if not -180.0 <= lon <= 180.0:
+            raise ValueError("La longitud debe estar entre -180° y 180°.")
+        return wgs84.latlon(lat, lon, elevation_m=alt_m)
+
+    def current_look_angles(
+        self, lat: float, lon: float, alt_m: float = 0.0, when: Optional[datetime] = None
+    ) -> Dict:
+        """Elevación, azimut y distancia del satélite en un instante (por defecto, ahora)."""
+        station = self._station(lat, lon, alt_m)
+        when = _as_utc(when) if when else datetime.now(timezone.utc)
+        alt, az, dist = (self.satellite - station).at(self.ts.from_datetime(when)).altaz()
+        return {
+            "elevation": float(alt.degrees),
+            "azimuth": float(az.degrees),
+            "range_km": float(dist.km),
+        }
+
     def predict_passes(
-        self, 
-        lat: float, 
-        lon: float, 
-        alt_m: float = 0.0, 
-        days: int = 3, 
-        min_elevation_deg: float = 10.0
+        self,
+        lat: float,
+        lon: float,
+        alt_m: float = 0.0,
+        days: float = 3,
+        min_elevation_deg: float = 10.0,
+        start: Optional[datetime] = None,
+        lookback_minutes: float = 30.0,
     ) -> List[Dict]:
         """
-        Calcula los pases visibles sobre la estación terrestre en un intervalo de días.
+        Pases sobre la estación terrestre en `days` días a partir de `start` (ahora).
+
+        Se incluye el pase que está en curso: la búsqueda arranca `lookback_minutes`
+        antes y solo se descartan los pases que ya terminaron.
         """
-        ground_station = wgs84.latlon(lat, lon, elevation_m=alt_m)
-        t0 = self.ts.now()
-        t1 = self.ts.from_datetime(t0.utc_datetime() + pd.Timedelta(days=days))
-        
-        # Búsqueda de eventos orbitales: 0=AOS, 1=Max El, 2=LOS
+        station = self._station(lat, lon, alt_m)
+        now = _as_utc(start) if start else datetime.now(timezone.utc)
+        window_start = now - timedelta(minutes=lookback_minutes)
+        t0 = self.ts.from_datetime(window_start)
+        t1 = self.ts.from_datetime(now + timedelta(days=days))
+
         times, events = self.satellite.find_events(
-            ground_station, t0, t1, altitude_degrees=min_elevation_deg
+            station, t0, t1, altitude_degrees=min_elevation_deg
         )
-        
-        passes = []
-        current_pass = {}
-        
-        for time, event in zip(times, events):
-            dt = time.utc_datetime()
-            difference = (self.satellite - ground_station).at(time)
-            topocentric = difference.altaz()
-            alt, az, distance = topocentric[0], topocentric[1], topocentric[2]
-            
+        if len(times) == 0:
+            return []
+
+        alt, az, dist = (self.satellite - station).at(times).altaz()
+        alts, azs, dists = alt.degrees, az.degrees, dist.km
+        datetimes = times.utc_datetime()
+
+        passes: List[Dict] = []
+        current: Optional[Dict] = None
+        for i, event in enumerate(events):
+            dt = datetimes[i]
             if event == 0:  # AOS
-                current_pass = {
-                    "aos_time": dt,
-                    "aos_azimuth": az.degrees,
-                }
-            elif event == 1 and "aos_time" in current_pass:  # Max Elevation
-                current_pass["max_el_time"] = dt
-                current_pass["max_elevation"] = alt.degrees
-                current_pass["min_range_km"] = distance.km
-            elif event == 2 and "aos_time" in current_pass:  # LOS
-                current_pass["los_time"] = dt
-                current_pass["los_azimuth"] = az.degrees
-                
-                duration = (current_pass["los_time"] - current_pass["aos_time"]).total_seconds()
-                current_pass["duration_seconds"] = duration
-                
-                passes.append(current_pass)
-                current_pass = {}
-                
+                current = {"aos_time": dt, "aos_azimuth": float(azs[i])}
+            elif event == 1:  # culminación
+                if current is None:  # el pase ya estaba en curso al inicio de la ventana
+                    first_alt, first_az, _ = (self.satellite - station).at(t0).altaz()
+                    current = {"aos_time": window_start, "aos_azimuth": float(first_az.degrees)}
+                current["max_el_time"] = dt
+                current["max_elevation"] = float(alts[i])
+                current["max_el_azimuth"] = float(azs[i])
+                current["min_range_km"] = float(dists[i])
+            elif event == 2 and current is not None:  # LOS
+                if "max_elevation" not in current:
+                    continue
+                current["los_time"] = dt
+                current["los_azimuth"] = float(azs[i])
+                current["duration_seconds"] = (dt - current["aos_time"]).total_seconds()
+                if dt > now:
+                    passes.append(current)
+                current = None
         return passes
 
     def get_pass_trajectory(
-        self, 
-        lat: float, 
-        lon: float, 
-        aos_time: datetime, 
-        los_time: datetime, 
+        self,
+        lat: float,
+        lon: float,
+        aos_time: datetime,
+        los_time: datetime,
         step_seconds: int = 5,
-        alt_m: float = 0.0
+        alt_m: float = 0.0,
     ) -> pd.DataFrame:
         """
-        Genera los puntos (Azimuth, Elevation, Range) durante un pase
-        para graficar el diagrama polar de apuntamiento.
+        Puntos (azimut, elevación, distancia, velocidad radial) durante un pase,
+        para el skyplot, el Doppler y el balance de enlace.
         """
-        ground_station = wgs84.latlon(lat, lon, elevation_m=alt_m)
-        
-        start_ts = aos_time.timestamp()
-        end_ts = los_time.timestamp()
-        timestamps = np.arange(start_ts, end_ts, step_seconds)
-        datetimes = [datetime.fromtimestamp(ts, tz=timezone.utc) for ts in timestamps]
-        
-        t_skyfield = self.ts.from_datetimes(datetimes)
-        difference = (self.satellite - ground_station).at(t_skyfield)
-        topocentric = difference.altaz()
-        
-        return pd.DataFrame({
-            "datetime": datetimes,
-            "elevation": topocentric[0].degrees,
-            "azimuth": topocentric[1].degrees,
-            "range_km": topocentric[2].km
-        })
+        station = self._station(lat, lon, alt_m)
+        start = _as_utc(aos_time).timestamp()
+        end = _as_utc(los_time).timestamp()
+        if end <= start:
+            raise ValueError("LOS debe ser posterior a AOS.")
+        timestamps = np.append(np.arange(start, end, max(1, step_seconds)), end)
+        t_start = self.ts.from_datetime(_as_utc(aos_time))
+        times = self.ts.tt_jd(t_start.tt + (timestamps - start) / 86400.0)
+        alt, az, dist = (self.satellite - station).at(times).altaz()
+        range_km = dist.km
+        return pd.DataFrame(
+            {
+                "datetime": pd.to_datetime(timestamps, unit="s", utc=True),
+                "elevation": alt.degrees,
+                "azimuth": az.degrees,
+                "range_km": range_km,
+                "range_rate_km_s": np.gradient(range_km, timestamps),
+            }
+        )

@@ -20,5 +20,8 @@ dist/
 .vscode/
 .idea/
 
-# Streamlit
-.streamlit/
+# Streamlit (config.toml sí se versiona)
+.streamlit/secrets.toml
+
+# Windows
+Microsoft/
