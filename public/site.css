@@ -81,7 +81,7 @@ main{position:relative;z-index:3;flex:1}
 div.gbtn{cursor:default}
 .hero-wrap{position:relative;z-index:3;padding:34px 56px 0;flex:1;pointer-events:none}
 .hero-wrap>*{pointer-events:auto}
-.hero{transition:opacity .3s,transform .3s}
+.hero{transition:opacity .3s,transform .3s;pointer-events:none}
 .hero.out{opacity:0;transform:translateY(-14px)}
 .live{font:500 12px var(--mono);letter-spacing:.16em;color:var(--lime);margin-bottom:22px;display:flex;align-items:center;gap:10px;text-transform:uppercase}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--lime);position:relative;flex:none}
@@ -104,7 +104,7 @@ h1{margin:0;font-family:var(--serif);font-weight:400;font-size:clamp(56px,7.4vw,
 .pill{border:1px solid var(--line2);background:rgba(5,5,7,.55);color:#D8D6CF;font:500 12px var(--sans);padding:7px 13px;border-radius:999px;transition:.2s}
 .pill:hover{border-color:var(--lime);color:var(--lime)}
 .pill[aria-pressed=true]{background:var(--lime);color:#0B0B0C;border-color:var(--lime)}
-.dockwrap{position:relative;z-index:3;padding:36px 56px 30px}
+.dockwrap{position:relative;z-index:3;padding:36px 56px 30px;pointer-events:none}
 .dock{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:6px;background:rgba(14,14,16,.9);animation:rise .9s .6s both}
 @keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 .cell{flex:1 1 170px;padding:16px 20px;border-right:1px solid var(--line);position:relative;min-width:0}
