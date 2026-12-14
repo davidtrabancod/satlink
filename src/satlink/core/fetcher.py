@@ -10,7 +10,11 @@ import requests
 
 
 _REFRESH_AFTER_SECONDS = 2 * 60 * 60
-_FAILURE_RETRY_SECONDS = 2 * 60 * 60
+_FAILURE_RETRY_SECONDS = 5 * 60
+_CELESTRAK_URLS = (
+    "https://celestrak.org/NORAD/elements/gp.php",
+    "https://celestrak.com/NORAD/elements/gp.php",
+)
 _refresh_locks = {}
 _refresh_locks_guard = threading.Lock()
 _failed_fetch_until = {}
@@ -82,19 +86,28 @@ def _read_bundled_snapshot(group_name: str):
 
 
 def _download_tles(group_name: str):
-    url = f"https://celestrak.org/NORAD/elements/gp.php?GROUP={group_name}&FORMAT=tle"
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     }
 
-    try:
-        response = requests.get(url, headers=headers, timeout=(2, 4))
-        response.raise_for_status()
-    except requests.RequestException as exc:
-        response_text = getattr(getattr(exc, "response", None), "text", "").strip()
-        detail = f"; respuesta: {response_text[:240]}" if response_text else ""
-        print(f"Error cargando TLEs desde CelesTrak ({exc}){detail}.")
+    response = None
+    for base_url in _CELESTRAK_URLS:
+        try:
+            response = requests.get(
+                base_url,
+                params={"GROUP": group_name, "FORMAT": "tle"},
+                headers=headers,
+                timeout=(3.05, 9),
+            )
+            response.raise_for_status()
+            break
+        except requests.RequestException as exc:
+            response = None
+            response_text = getattr(getattr(exc, "response", None), "text", "").strip()
+            detail = f"; respuesta: {response_text[:240]}" if response_text else ""
+            print(f"Error cargando TLEs desde {base_url} ({exc}){detail}.")
+    if response is None:
         return []
 
     lines = [line.strip() for line in response.text.splitlines() if line.strip()]

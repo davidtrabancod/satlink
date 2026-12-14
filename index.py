@@ -112,6 +112,10 @@ def get_catalog(
         "public, max-age=7200, stale-while-revalidate=86400"
     )
     satellites = _catalog(group)
+    if satellites[0].get("_tle_stale"):
+        # Never let the CDN pin a fallback copy: retry upstream soon.
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Vercel-CDN-Cache-Control"] = "public, max-age=30"
     search_term = search.strip().casefold()
     matches = (
         [
@@ -169,6 +173,8 @@ def get_radar(response: Response, group: str = Query("all")):
         if not catalogs:
             raise HTTPException(status_code=503, detail="No hay catálogos disponibles para Sat-Radar")
 
+        if stale_dates:
+            response.headers["Vercel-CDN-Cache-Control"] = "public, max-age=2"
         result = propagate_radar(catalogs, now)
         if not result["satellites"]:
             raise HTTPException(status_code=503, detail="No se pudieron calcular posiciones orbitales")
