@@ -395,6 +395,38 @@
     b.addEventListener("click", function () { pickQuery(qk.group, qk.query); });
     $("sats").appendChild(b); pills.push({ el: b, re: qk.re });
   });
+  /* full catalog browser: category tabs + filter + list */
+  var cat = $("catalog"), catList = $("cat-list"), catQ = $("cat-q"), catMore = $("cat-more"), catCount = $("cat-count"), scrimEl = $("scrim");
+  var catGroup = "stations", catLimit = 100, catSeq = 0, catTimer = 0, catOpener = null;
+  var allBtn = document.createElement("button"); allBtn.type = "button"; allBtn.className = "pill pill-all"; allBtn.textContent = "Ver todos ▾"; allBtn.setAttribute("aria-haspopup", "dialog");
+  $("sats").appendChild(allBtn);
+  function loadCat() {
+    var seq = ++catSeq; catCount.textContent = "Cargando…";
+    fetch("/api/catalog?" + new URLSearchParams({ group: catGroup, search: catQ.value.trim(), limit: String(catLimit) })).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (res) {
+      if (seq !== catSeq) return;
+      var list = res.satellites || [];
+      catList.innerHTML = list.map(function (s, k) { return '<li tabindex="0" data-k="' + k + '">' + s.name.replace(/</g, "&lt;") + "<small>NORAD " + s.line1.slice(2, 7).trim() + "</small></li>"; }).join("") || '<li style="cursor:default">Sin resultados</li>';
+      catList._items = list;
+      catCount.textContent = "Mostrando " + list.length.toLocaleString("es-ES") + " de " + res.total.toLocaleString("es-ES");
+      catMore.hidden = res.total <= list.length;
+    }).catch(function () { if (seq === catSeq) { catList.innerHTML = ""; catCount.textContent = "No se ha podido cargar este grupo ahora mismo."; catMore.hidden = true; } });
+  }
+  function openCat() { catOpener = document.activeElement; cat.hidden = false; scrimEl.hidden = false; catQ.value = ""; catLimit = 100; loadCat(); setTimeout(function () { catQ.focus(); }, 30); }
+  function closeCat() { cat.hidden = true; scrimEl.hidden = true; if (catOpener && catOpener.focus) catOpener.focus(); }
+  allBtn.addEventListener("click", openCat);
+  $("cat-close").addEventListener("click", closeCat);
+  scrimEl.addEventListener("click", function () { if (!cat.hidden) closeCat(); });
+  cat.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); closeCat(); } });
+  $("cat-tabs").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-g]"); if (!b) return;
+    catGroup = b.dataset.g; catLimit = 100; Array.prototype.forEach.call($("cat-tabs").children, function (x) { x.setAttribute("aria-selected", x === b); }); loadCat();
+  });
+  catQ.addEventListener("input", function () { catLimit = 100; clearTimeout(catTimer); catTimer = setTimeout(loadCat, 250); });
+  catMore.addEventListener("click", function () { catLimit = 500; loadCat(); });
+  function catChoose(li) { var s = catList._items && catList._items[+li.dataset.k]; if (!s) return; var g = catGroup; closeCat(); window.SatLink && window.SatLink.select(g, s.name); }
+  catList.addEventListener("click", function (e) { var li = e.target.closest("li[data-k]"); if (li) catChoose(li); });
+  catList.addEventListener("keydown", function (e) { if (e.key === "Enter") { var li = e.target.closest("li[data-k]"); if (li) catChoose(li); } });
+
   function pickQuery(group, query) {
     fetch("/api/catalog?" + new URLSearchParams({ group: group, search: query, limit: "5" })).then(function (r) { return r.json(); }).then(function (res) {
       var list = res.satellites || []; if (!list.length) throw new Error("sin resultados");

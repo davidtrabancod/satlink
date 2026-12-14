@@ -240,3 +240,23 @@ body.radar-mode .view.radar-view{padding-top:8px}
  .site-footer{padding-left:18px;padding-right:18px}.notice{margin:0 18px 8px}.lead{min-height:0}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.w>span,.bar{transform:none!important}.sats{opacity:1!important}}
+
+.pill-all{border-style:dashed;color:var(--lime)}
+.catalog{position:fixed;z-index:70;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 24px));max-height:min(720px,calc(100vh - 32px));display:flex;flex-direction:column;background:var(--panel);border:1px solid #34343A;border-radius:14px;box-shadow:0 30px 100px rgba(0,0,0,.75);padding:18px}
+.catalog[hidden]{display:none}
+.cat-head{display:flex;justify-content:space-between;align-items:center}
+.cat-head h2{margin:0;font:400 28px var(--serif)}
+.cat-x{background:none;border:0;color:var(--mut);font-size:18px;cursor:pointer;padding:6px}.cat-x:hover{color:var(--ink)}
+.cat-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.cat-tabs button{border:1px solid var(--line2);background:none;color:#D8D6CF;font:500 12px var(--sans);padding:7px 13px;border-radius:999px;cursor:pointer}
+.cat-tabs button:hover{border-color:var(--lime);color:var(--lime)}
+.cat-tabs button[aria-selected=true]{background:var(--lime);color:#0B0B0C;border-color:var(--lime)}
+.cat-filter input{width:100%;background:#070709;border:1px solid var(--line2);border-radius:8px;color:var(--ink);font:14px var(--sans);padding:11px 13px}
+.cat-filter input:focus{outline:2px solid var(--lime);outline-offset:1px}
+.cat-count{font:11px var(--mono);color:var(--mut);margin:10px 2px 6px}
+.cat-list{list-style:none;margin:0;padding:0;overflow:auto;flex:1;min-height:120px}
+.cat-list li{padding:10px 12px;border-radius:8px;display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#D8D6CF;cursor:pointer}
+.cat-list li small{font:11px var(--mono);color:var(--mut)}
+.cat-list li:hover,.cat-list li:focus{background:#1C1C20;color:var(--lime);outline:0}
+.cat-more{margin-top:8px;background:none;border:1px solid var(--line2);color:var(--ink);border-radius:8px;padding:9px;cursor:pointer;font:500 13px var(--sans)}
+.cat-more:hover{border-color:var(--lime);color:var(--lime)}
