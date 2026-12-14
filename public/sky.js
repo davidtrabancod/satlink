@@ -66,7 +66,8 @@
       if (s.r < 1) sc.fillRect(x - s.r, y - s.r, s.r * 2, s.r * 2); else { sc.beginPath(); sc.arc(x, y, s.r, 0, TAU); sc.fill(); }
       if (s.glint) { sc.fillRect(x - s.r * 7, y - .4, s.r * 14, .8); sc.fillRect(x - .4, y - s.r * 7, .8, s.r * 14); }
     }
-    if (fx.shoot) {
+    if (!document.body.classList.contains("tab-sky")) shoots.length = 0;
+    else if (fx.shoot) {
       if (t > nextShoot) { shoots.push({ x: rnd(W * .35, W * 1.05), y: rnd(-20, H * .35), vx: -rnd(750, 1100), vy: rnd(380, 520), life: 0 }); nextShoot = t + rnd(3.5, 8); }
       for (i = shoots.length - 1; i >= 0; i--) {
         var o = shoots[i]; o.life += dtGlobal; o.x += o.vx * dtGlobal; o.y += o.vy * dtGlobal;
@@ -483,8 +484,8 @@
       updateCam(dt);
       var dL = L0 - Lprev; Lprev = L0; camOff -= dL; camV += (dL / dt - camV) * (1 - Math.exp(-dt * 10));
     } else { Lprev = L0; camV *= .9; }
-    /* off the home view the starfield only needs to twinkle: draw it at half rate */
-    if (fx.stars && (skyTab || (frameN & 1))) drawSky(tt);
+    /* off the home view the starfield is nearly static: redraw it about every 1.5 s so the CPU/GPU stay free for the maps */
+    if (fx.stars && (skyTab || frameN % 90 === 0)) drawSky(tt);
     if (skyTab) drawGlobe(tt);
     if (fx.glow) { gx += (mouse.x - gx) * .12; gy += (mouse.y - gy) * .12; glow.style.transform = "translate3d(" + gx.toFixed(1) + "px," + gy.toFixed(1) + "px,0)"; }
     fc++; ft += dt; if (ft >= .5) { if (!fxPanel.hidden) fpsEl.textContent = Math.round(fc / ft) + " FPS · " + stars.length + " estrellas · " + dots.length + " puntos · " + lights.length + " luces"; fc = 0; ft = 0; }

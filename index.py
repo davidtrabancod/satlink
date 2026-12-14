@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 import threading
 from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
 
@@ -160,10 +161,17 @@ def get_radar(response: Response, group: str = Query("all")):
         catalogs = []
         unavailable_groups = []
         stale_dates = []
-        for selected_group in chosen_groups:
+        def load_group(selected_group):
             try:
-                satellites = _catalog(selected_group)
+                return _catalog(selected_group)
             except HTTPException:
+                return None
+
+        # Cold instances download each CelesTrak group: do it in parallel, not one after another.
+        with ThreadPoolExecutor(max_workers=len(chosen_groups)) as pool:
+            loaded = list(pool.map(load_group, chosen_groups))
+        for selected_group, satellites in zip(chosen_groups, loaded):
+            if satellites is None:
                 unavailable_groups.append(selected_group)
                 continue
             catalogs.append((selected_group, satellites))

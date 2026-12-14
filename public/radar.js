@@ -8,7 +8,7 @@
   const terrainCache = { width: 0, height: 0, pad: 0, zoom: 0, scale: 0, panX: 0, panY: 0, dpr: 0, dirty: true };
   let context = screenContext;
   let loadingStartedAt = 0, hideLoadingTimer = 0;
-  const colors = { stations: "#e5fb9a", starlink: "#78e2ee", geo: "#bca9ff", active: "#A3A19A" };
+  const colors = { stations: "#D7FF8A", starlink: "#8E8C86", geo: "#F4F2EC", active: "#6D6C66" };
   const groups = Object.keys(colors);
   const maxZoom = 256;
   const topoThreshold = 8;
@@ -199,10 +199,10 @@
         }
       }
     }
-    context.fillStyle = "rgba(45,45,47,.92)";
+    context.fillStyle = "rgba(244,242,236,.045)";
     context.fill("evenodd");
-    context.strokeStyle = "rgba(170,170,172,.34)";
-    context.lineWidth = .85;
+    context.strokeStyle = "rgba(244,242,236,.2)";
+    context.lineWidth = .7;
     context.stroke();
   }
 
@@ -321,24 +321,21 @@
       previous = point.longitude;
     }
     context.setLineDash([5, 5]);
-    context.strokeStyle = "rgba(225,225,227,.7)";
+    context.strokeStyle = "rgba(215,255,138,.75)";
     context.lineWidth = 1.3;
-    context.shadowColor = "rgba(199,199,201,.65)";
-    context.shadowBlur = 8;
     context.stroke();
-    context.shadowBlur = 0;
     context.setLineDash([]);
   }
 
   function drawTerrain() {
     const { width, height } = radar.map;
     const ocean = context.createRadialGradient(width * .53, height * .43, 0, width * .5, height * .5, Math.max(width, height) * .78);
-    ocean.addColorStop(0, "#141517"); ocean.addColorStop(.55, "#0b0c0e"); ocean.addColorStop(1, "#060608");
+    ocean.addColorStop(0, "#0b0b0e"); ocean.addColorStop(.6, "#070709"); ocean.addColorStop(1, "#050507");
     context.fillStyle = ocean;
     context.fillRect(0, 0, width, height);
 
     context.lineWidth = 1;
-    context.strokeStyle = "rgba(146,146,148,.12)";
+    context.strokeStyle = "rgba(244,242,236,.05)";
     context.beginPath();
     for (let longitude = -180; longitude <= 180; longitude += 30) {
       const [x, top] = project(longitude, 90), [, bottom] = project(longitude, -90);
@@ -410,20 +407,22 @@
       radar.points.push(point);
       (grouped[satellite.group] || grouped.active).push(point);
     }
-    const radius = Math.min(3.1, 1 + Math.log2(radar.map.zoom) * .36);
+    const baseRadius = Math.min(3.1, 1 + Math.log2(radar.map.zoom) * .36);
+    const small = radar.map.zoom < 5;
     for (const [group, points] of Object.entries(grouped)) {
       if (!points.length) continue;
+      const prominent = group === "stations" || group === "geo";
+      const radius = prominent ? baseRadius + 1.2 : baseRadius;
       context.beginPath();
       for (const point of points) {
         if (point.satellite.id === radar.selectedId) continue;
+        if (small && !prominent) { context.rect(point.x - radius, point.y - radius, radius * 2, radius * 2); continue; }
         context.moveTo(point.x + radius, point.y);
         context.arc(point.x, point.y, radius, 0, Math.PI * 2);
       }
       context.fillStyle = groupColor(group);
-      context.globalAlpha = group === "active" ? .69 : .82;
-      if (radar.map.zoom >= 8) { context.shadowColor = groupColor(group); context.shadowBlur = 6; }
+      context.globalAlpha = group === "starlink" ? .55 : group === "active" ? .5 : group === "geo" ? .7 : 1;
       context.fill();
-      context.shadowBlur = 0;
       if (radar.map.zoom >= 5) {
         context.strokeStyle = "rgba(247,247,249,.32)";
         context.lineWidth = .65;
@@ -572,7 +571,7 @@
         radar.selectedMotion = {
           fromLat: previousPosition.latitude, fromLon: previousPosition.longitude,
           toLat: updatedSelection.latitude, toLon: updatedSelection.longitude,
-          start: performance.now(), duration: 10000,
+          start: performance.now(), duration: 15000,
         };
       }
       $("#radar-timestamp").textContent = `${new Date(result.generated_at).toISOString().slice(11, 19)} UTC · ACTUALIZADO`;
@@ -586,7 +585,7 @@
         if (!radar.satellites.length) setInitialLoading(true, "Sin respuesta orbital · reintentando conexión");
       }
     } finally {
-      if (serial === radar.serial && radar.active) radar.timer = window.setTimeout(refresh, 10000);
+      if (serial === radar.serial && radar.active) radar.timer = window.setTimeout(refresh, 15000);
     }
   }
 

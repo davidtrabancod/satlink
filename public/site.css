@@ -260,3 +260,19 @@ body.radar-mode .view.radar-view{padding-top:8px}
 .cat-list li:hover,.cat-list li:focus{background:#1C1C20;color:var(--lime);outline:0}
 .cat-more{margin-top:8px;background:none;border:1px solid var(--line2);color:var(--ink);border-radius:8px;padding:9px;cursor:pointer;font:500 13px var(--sans)}
 .cat-more:hover{border-color:var(--lime);color:var(--lime)}
+
+/* Sat-Radar: same visual language as the home (flat deep-space panel, lime accents, no glow) */
+.radar-sweep{display:none!important}
+.radar-stage{border-radius:6px!important;border-color:var(--line)!important;background:#050507!important;box-shadow:none!important}
+.radar-stage::before{background:radial-gradient(ellipse at 50% 48%,transparent 50%,rgba(5,5,7,.5) 100%)!important}
+.radar-stage::after{box-shadow:none!important;border-color:transparent!important}
+.radar-filters{border-radius:999px!important;border-color:var(--line2)!important;background:rgba(14,14,16,.9)!important;box-shadow:none!important}
+.radar-filter{border-radius:999px!important}
+.radar-filter.active{background:rgba(244,242,236,.08)!important;border-color:var(--line2)!important;box-shadow:none!important;color:var(--ink)!important}
+.radar-filter[data-radar-group=stations].active::before{color:#D7FF8A!important}
+.radar-filter[data-radar-group=starlink].active::before{color:#8E8C86!important}
+.radar-filter[data-radar-group=geo].active::before{color:#F4F2EC!important}
+.radar-legend-dot.stations{color:#D7FF8A!important}.radar-legend-dot.starlink{color:#8E8C86!important}.radar-legend-dot.geo{color:#F4F2EC!important}.radar-legend-dot.active{color:#6D6C66!important}
+.radar-detail{border-radius:6px!important;border-color:var(--line2)!important;background:rgba(14,14,16,.96)!important;box-shadow:0 20px 60px rgba(0,0,0,.6)!important}
+.radar-open-satellite{border-radius:999px!important}
+.radar-live-dot,.radar-map-top i,.radar-detail-live i{background:var(--lime)!important;box-shadow:none!important;animation:none!important}
