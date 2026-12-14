@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#070812">
+  <meta name="theme-color" content="#050507">
   <title>Cómo leer el radar de satélites: mapa y fichas NORAD | SatLink Studio</title>
   <meta name="description" content="Explora un mapa de satélites con posiciones estimadas de la ISS, Starlink y otros grupos. Filtra objetos, consulta sus órbitas y abre su ficha NORAD.">
   <link rel="canonical" href="https://satlink-studio.vercel.app/radar-de-satelites">
@@ -23,17 +23,16 @@
   <meta name="twitter:description" content="Explora un mapa de satélites con posiciones estimadas de la ISS, Starlink y otros grupos. Filtra objetos, consulta sus órbitas y abre su ficha NORAD.">
   <meta name="twitter:image" content="https://satlink-studio.vercel.app/og-satlink.png">
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Cómo leer el radar de satélites: mapa y fichas NORAD | SatLink Studio","url":"https://satlink-studio.vercel.app/radar-de-satelites","description":"Explora un mapa de satélites con posiciones estimadas de la ISS, Starlink y otros grupos. Filtra objetos, consulta sus órbitas y abre su ficha NORAD.","inLanguage":"es","isPartOf":{"@type":"WebSite","name":"SatLink Studio","url":"https://satlink-studio.vercel.app/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"SatLink Studio","item":"https://satlink-studio.vercel.app/"},{"@type":"ListItem","position":2,"name":"Radar de satélites","item":"https://satlink-studio.vercel.app/radar-de-satelites"}]}]}</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/seo-pages.css?v=4">
-  <link rel="stylesheet" href="/card-nav.css?v=9">
-  <script src="/seo-navigation.js?v=1" defer></script>
-  <script src="/card-nav.js?v=5" defer></script>
+  <link rel="preload" href="/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/guides.css?v=1">
+  <script src="/seo-navigation.js?v=2" defer></script>
 </head>
 <body>
-  <div class="atmosphere" aria-hidden="true"></div>
-  <header class="site-header"><nav class="sat-card-nav" data-open="false" aria-label="Navegación principal"><div class="card-nav-bar" data-nosnippet><button class="card-nav-toggle" type="button" aria-expanded="false" aria-controls="sat-main-menu"><span class="card-nav-lines" aria-hidden="true"><i></i><i></i></span><span class="card-nav-toggle-label">Menú</span></button><a class="card-nav-brand" href="/" aria-label="SatLink Studio, consola"><span class="card-nav-brand-icon" aria-hidden="true">◎</span><span>SATLINK<small>ORBITAL STUDIO</small></span></a><a class="card-nav-quick" data-console-return href="/?view=radar">Volver a la consola <span aria-hidden="true">↗</span></a></div><div class="card-nav-panel" id="sat-main-menu" data-nosnippet><a class="card-nav-card" data-console-return href="/?view=radar"><span class="card-nav-index">01 / EXPLORAR <span aria-hidden="true">◎</span></span><strong>Consola</strong><span class="card-nav-description">Radar, globo y herramientas orbitales en una sola vista.</span><span class="card-nav-action">Abrir consola <span aria-hidden="true">↗</span></span></a><a class="card-nav-card is-current" href="/#guias" aria-current="location"><span class="card-nav-index">02 / APRENDER <span aria-hidden="true">✦</span></span><strong>Guías</strong><span class="card-nav-description">Entiende los datos y descubre qué puedes calcular.</span><span class="card-nav-action">Explorar guías <span aria-hidden="true">↗</span></span></a><a class="card-nav-card" href="/about-us"><span class="card-nav-index">03 / PROYECTO <span aria-hidden="true">⌁</span></span><strong>About us</strong><span class="card-nav-description">Conoce SatLink y cómo interpreta las órbitas.</span><span class="card-nav-action">Conocer el proyecto <span aria-hidden="true">↗</span></span></a></div></nav><nav class="guide-nav" aria-label="Guías de SatLink"><span>GUÍAS</span><a href="/radar-de-satelites" aria-current="page">Radar de satélites</a><a href="/satelites-en-directo">Satélites en directo</a><a href="/prediccion-de-pases">Predicción de pases</a><a href="/enlace-satelital-doppler">Enlace satelital y Doppler</a></nav></header>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="nebula" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <header class="site-header"><div class="hdr"><a class="logo" href="/" aria-label="SatLink Studio, inicio">SatLink<i>.</i></a><nav class="main-nav" aria-label="Secciones"><a href="/">Mi cielo</a><a href="/?view=radar">Sat-Radar</a><a href="/?view=passes">Pases</a><a href="/?view=rf">Enlace</a><a href="/?view=tracker">Mapa 2D</a><a href="/#guias" aria-current="page">Guías</a><a href="/about-us">About us</a></nav></div><nav class="guide-nav" aria-label="Guías de SatLink"><span>GUÍAS</span><a href="/radar-de-satelites" aria-current="page">Radar de satélites</a><a href="/satelites-en-directo">Satélites en directo</a><a href="/prediccion-de-pases">Predicción de pases</a><a href="/enlace-satelital-doppler">Enlace satelital y Doppler</a></nav></header>
   <main id="main">
     <nav class="breadcrumbs" aria-label="Ruta de navegación"><a data-console-return href="/?view=radar">Consola</a><span aria-hidden="true">/</span><span>Guías</span><span aria-hidden="true">/</span><span aria-current="page">Radar de satélites</span></nav>
     <div class="hero"><div class="orbit-art" aria-hidden="true"><i></i><i></i><i></i><span></span></div><div class="hero-copy"><div class="eyebrow"><span></span>GUÍA · 01 / SAT-RADAR</div><h1>Radar de satélites<em>.</em></h1><p>Explora los satélites del catálogo en un mapa, filtra constelaciones y abre la ficha orbital de cada objeto.</p><a class="primary-cta" href="/?view=radar">Abrir Sat-Radar <span aria-hidden="true">↗</span></a></div></div>

@@ -26,7 +26,7 @@ const pages = [
     eyebrow: '02 / SEGUIMIENTO',
     heading: 'Satélites en directo',
     lead: 'Selecciona un satélite y observa su trayectoria terrestre, su posición orbital y las magnitudes clave de su movimiento.',
-    view: 'globe',
+    view: 'sky',
     cta: 'Abrir el seguimiento orbital',
     body: `
       <section><h2>¿Dónde está la ISS ahora? Sigue también Starlink</h2><p>SatLink Studio permite elegir un objeto de los grupos de estaciones, Starlink, geoestacionarios y satélites activos. Puedes buscar por nombre o número NORAD y consultar su latitud, longitud, altitud y velocidad. La vista de globo 3D ayuda a entender la órbita alrededor de la Tierra; el tracker 2D muestra la trayectoria sobre el mapa terrestre.</p><p>El satélite seleccionado también sirve de referencia para las otras herramientas de la consola: la predicción de pases y el análisis de enlace. Así puedes pasar de una posición global a una pregunta concreta: ¿cuándo estará por encima de mi estación?</p></section>
@@ -64,8 +64,8 @@ const pages = [
 ];
 
 const escape = (value) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-const toolNames = { radar: 'Sat-Radar', globe: 'Globo 3D', passes: 'Predicción de pases', rf: 'Enlace y Doppler' };
-const cardNav = (view) => `<nav class="sat-card-nav" data-open="false" aria-label="Navegación principal"><div class="card-nav-bar" data-nosnippet><button class="card-nav-toggle" type="button" aria-expanded="false" aria-controls="sat-main-menu"><span class="card-nav-lines" aria-hidden="true"><i></i><i></i></span><span class="card-nav-toggle-label">Menú</span></button><a class="card-nav-brand" href="/" aria-label="SatLink Studio, consola"><span class="card-nav-brand-icon" aria-hidden="true">◎</span><span>SATLINK<small>ORBITAL STUDIO</small></span></a><a class="card-nav-quick" data-console-return href="/?view=${view}">Volver a la consola <span aria-hidden="true">↗</span></a></div><div class="card-nav-panel" id="sat-main-menu" data-nosnippet><a class="card-nav-card" data-console-return href="/?view=${view}"><span class="card-nav-index">01 / EXPLORAR <span aria-hidden="true">◎</span></span><strong>Consola</strong><span class="card-nav-description">Radar, globo y herramientas orbitales en una sola vista.</span><span class="card-nav-action">Abrir consola <span aria-hidden="true">↗</span></span></a><a class="card-nav-card is-current" href="/#guias" aria-current="location"><span class="card-nav-index">02 / APRENDER <span aria-hidden="true">✦</span></span><strong>Guías</strong><span class="card-nav-description">Entiende los datos y descubre qué puedes calcular.</span><span class="card-nav-action">Explorar guías <span aria-hidden="true">↗</span></span></a><a class="card-nav-card" href="/about-us"><span class="card-nav-index">03 / PROYECTO <span aria-hidden="true">⌁</span></span><strong>About us</strong><span class="card-nav-description">Conoce SatLink y cómo interpreta las órbitas.</span><span class="card-nav-action">Conocer el proyecto <span aria-hidden="true">↗</span></span></a></div></nav>`;
+const toolNames = { radar: 'Sat-Radar', sky: 'Mi cielo', passes: 'Predicción de pases', rf: 'Enlace y Doppler' };
+const siteNav = (current) => `<div class="hdr"><a class="logo" href="/" aria-label="SatLink Studio, inicio">SatLink<i>.</i></a><nav class="main-nav" aria-label="Secciones"><a href="/">Mi cielo</a><a href="/?view=radar">Sat-Radar</a><a href="/?view=passes">Pases</a><a href="/?view=rf">Enlace</a><a href="/?view=tracker">Mapa 2D</a><a href="/#guias"${current === 'guides' ? ' aria-current="page"' : ''}>Guías</a><a href="/about-us"${current === 'about' ? ' aria-current="page"' : ''}>About us</a></nav></div>`;
 
 await mkdir(join('public', 'seo'), { recursive: true });
 for (const page of pages) {
@@ -86,7 +86,7 @@ for (const page of pages) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#070812">
+  <meta name="theme-color" content="#050507">
   <title>${escape(page.title)}</title>
   <meta name="description" content="${escape(page.description)}">
   <link rel="canonical" href="${url}">
@@ -106,17 +106,16 @@ for (const page of pages) {
   <meta name="twitter:description" content="${escape(page.description)}">
   <meta name="twitter:image" content="${origin}/og-satlink.png">
   <script type="application/ld+json">${schema}</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/seo-pages.css?v=4">
-  <link rel="stylesheet" href="/card-nav.css?v=9">
-  <script src="/seo-navigation.js?v=1" defer></script>
-  <script src="/card-nav.js?v=5" defer></script>
+  <link rel="preload" href="/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/guides.css?v=1">
+  <script src="/seo-navigation.js?v=2" defer></script>
 </head>
 <body>
-  <div class="atmosphere" aria-hidden="true"></div>
-  <header class="site-header">${cardNav(page.view)}<nav class="guide-nav" aria-label="Guías de SatLink"><span>GUÍAS</span>${nav}</nav></header>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="nebula" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <header class="site-header">${siteNav('guides')}<nav class="guide-nav" aria-label="Guías de SatLink"><span>GUÍAS</span>${nav}</nav></header>
   <main id="main">
     <nav class="breadcrumbs" aria-label="Ruta de navegación"><a data-console-return href="/?view=${page.view}">Consola</a><span aria-hidden="true">/</span><span>Guías</span><span aria-hidden="true">/</span><span aria-current="page">${escape(page.heading)}</span></nav>
     <div class="hero"><div class="orbit-art" aria-hidden="true"><i></i><i></i><i></i><span></span></div><div class="hero-copy"><div class="eyebrow"><span></span>GUÍA · ${escape(page.eyebrow)}</div><h1>${escape(page.heading)}<em>.</em></h1><p>${escape(page.lead)}</p><a class="primary-cta" href="/?view=${page.view}">Abrir ${escape(toolNames[page.view])} <span aria-hidden="true">↗</span></a></div></div>
@@ -141,7 +140,7 @@ const aboutHtml = `<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#070812">
+  <meta name="theme-color" content="#050507">
   <title>${aboutTitle}</title>
   <meta name="description" content="${aboutDescription}">
   <link rel="canonical" href="${aboutUrl}">
@@ -158,30 +157,28 @@ const aboutHtml = `<!doctype html>
   <meta name="twitter:description" content="${aboutDescription}">
   <meta name="twitter:image" content="${origin}/og-satlink.png">
   <script type="application/ld+json">${aboutSchema}</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/seo-pages.css?v=5">
-  <link rel="stylesheet" href="/card-nav.css?v=9">
-  <link rel="stylesheet" href="/about.css?v=1">
-  <script src="/seo-navigation.js?v=1" defer></script>
-  <script src="/card-nav.js?v=5" defer></script>
+  <link rel="preload" href="/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/guides.css?v=1">
+  <script src="/seo-navigation.js?v=2" defer></script>
 </head>
 <body>
-  <div class="atmosphere" aria-hidden="true"></div>
-  <header class="site-header">${cardNav('globe').replace('class="card-nav-card is-current" href="/#guias" aria-current="location"', 'class="card-nav-card" href="/#guias"').replace('class="card-nav-card" href="/about-us"', 'class="card-nav-card is-current" href="/about-us" aria-current="page"')}</header>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="nebula" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <header class="site-header">${siteNav('about')}</header>
   <main id="main">
-    <nav class="breadcrumbs" aria-label="Ruta de navegación"><a data-console-return href="/?view=globe">Consola</a><span aria-hidden="true">/</span><span aria-current="page">About us</span></nav>
-    <div class="hero about-hero"><div class="orbit-art" aria-hidden="true"><i></i><i></i><i></i><span></span></div><div class="hero-copy"><div class="eyebrow"><span></span>EL PROYECTO / SATLINK STUDIO</div><h1>Sobre SatLink<br><em>Studio.</em></h1><p>Una herramienta para explorar el radar de satélites, seguir la ISS y Starlink y entender los cálculos orbitales de cada vista.</p><a class="primary-cta" data-console-return href="/?view=globe">Explorar la consola <span aria-hidden="true">↗</span></a></div></div>
+    <nav class="breadcrumbs" aria-label="Ruta de navegación"><a data-console-return href="/?view=sky">Consola</a><span aria-hidden="true">/</span><span aria-current="page">About us</span></nav>
+    <div class="hero about-hero"><div class="orbit-art" aria-hidden="true"><i></i><i></i><i></i><span></span></div><div class="hero-copy"><div class="eyebrow"><span></span>EL PROYECTO / SATLINK STUDIO</div><h1>Sobre SatLink<br><em>Studio.</em></h1><p>Una herramienta para explorar el radar de satélites, seguir la ISS y Starlink y entender los cálculos orbitales de cada vista.</p><a class="primary-cta" data-console-return href="/?view=sky">Explorar la consola <span aria-hidden="true">↗</span></a></div></div>
     <div class="content-layout"><article class="article">
-      <section><h2>Qué es SatLink</h2><p>SatLink Studio es una herramienta web para observar posiciones orbitales estimadas y experimentar con escenarios de seguimiento satelital. En la <a href="/?view=radar">consola</a> puedes ver múltiples objetos a la vez con Sat-Radar, seguir un satélite en un globo 3D o en un mapa 2D, calcular próximos pases para tu ubicación y explorar parámetros de enlace de radio.</p></section>
+      <section><h2>Qué es SatLink</h2><p>SatLink Studio es una herramienta web para observar posiciones orbitales estimadas y experimentar con escenarios de seguimiento satelital. En la <a href="/?view=radar">consola</a> puedes ver múltiples objetos a la vez con Sat-Radar, seguir un satélite en un globo vivo o en un mapa 2D, calcular próximos pases para tu ubicación y explorar parámetros de enlace de radio.</p></section>
       <section><h2>Datos que se pueden entender</h2><p>El objetivo es que cada posición dibujada tenga contexto. Los elementos orbitales TLE proceden de <a href="https://celestrak.org/" target="_blank" rel="noopener noreferrer">CelesTrak</a>; SatLink los propaga mediante el modelo SGP4 para estimar posiciones en el momento de consulta. La ubicación representada no es telemetría recibida directamente del satélite. Su precisión depende, entre otros factores, de la antigüedad de los elementos y de posibles maniobras.</p><p>Las herramientas de pases y radiofrecuencia ayudan a estudiar la geometría de una estación terrestre y a probar supuestos de enlace. Sus resultados son estimaciones para explorar y aprender, no datos operacionales certificados.</p></section>
-      <section><h2>Explora a tu manera</h2><div class="about-feature-grid"><a href="/?view=radar"><span>01 / OBSERVAR</span><strong>Sat-Radar</strong><small>Un mapa de los grupos disponibles con filtros y fichas orbitales.</small><b>Ir al radar ↗</b></a><a href="/?view=globe"><span>02 / SEGUIR</span><strong>Control orbital</strong><small>Trayectoria, globo 3D y posición estimada de un satélite.</small><b>Abrir globo ↗</b></a><a href="/?view=passes"><span>03 / PLANIFICAR</span><strong>Próximos pases</strong><small>Ventanas de visibilidad para la estación que elijas.</small><b>Calcular pases ↗</b></a></div></section>
+      <section><h2>Explora a tu manera</h2><div class="about-feature-grid"><a href="/?view=radar"><span>01 / OBSERVAR</span><strong>Sat-Radar</strong><small>Un mapa de los grupos disponibles con filtros y fichas orbitales.</small><b>Ir al radar ↗</b></a><a href="/?view=sky"><span>02 / SEGUIR</span><strong>Mi cielo</strong><small>Globo vivo, órbita real y vista nocturna de un satélite.</small><b>Abrir Mi cielo ↗</b></a><a href="/?view=passes"><span>03 / PLANIFICAR</span><strong>Próximos pases</strong><small>Ventanas de visibilidad para la estación que elijas.</small><b>Calcular pases ↗</b></a></div></section>
       <section><h2>Proyecto abierto</h2><p>Puedes consultar el código y la evolución de SatLink en <a href="https://github.com/davidtrabancod/satlink" target="_blank" rel="noopener noreferrer">GitHub</a>. Si acabas de llegar, las <a href="/#guias">guías</a> explican las principales funciones y el alcance de los cálculos.</p></section>
-    </article><aside class="aside"><div class="aside-kicker">EMPIEZA AQUÍ</div><h2>Elige una ruta</h2><p>Pasa de una vista global a una pregunta concreta sobre una órbita.</p><a href="/?view=radar">Explorar Sat-Radar <span aria-hidden="true">↗</span></a><a href="/#guias">Leer las guías <span aria-hidden="true">↗</span></a><a data-console-return href="/?view=globe">Volver a mi vista <span aria-hidden="true">←</span></a></aside></div>
+    </article><aside class="aside"><div class="aside-kicker">EMPIEZA AQUÍ</div><h2>Elige una ruta</h2><p>Pasa de una vista global a una pregunta concreta sobre una órbita.</p><a href="/?view=radar">Explorar Sat-Radar <span aria-hidden="true">↗</span></a><a href="/#guias">Leer las guías <span aria-hidden="true">↗</span></a><a data-console-return href="/?view=sky">Volver a mi vista <span aria-hidden="true">←</span></a></aside></div>
     <div class="method-note"><strong>Transparencia de datos</strong><p>Las posiciones orbitales se calculan a partir de TLE públicos. La visualización continua no implica recepción en directo de señales del satélite.</p></div>
   </main>
-  <footer class="site-footer"><span>© SATLINK STUDIO</span><a data-console-return href="/?view=globe">Volver a la consola ↗</a></footer>
+  <footer class="site-footer"><span>© SATLINK STUDIO</span><a data-console-return href="/?view=sky">Volver a la consola ↗</a></footer>
 </body>
 </html>`;
 await writeFile(join('public', 'seo', 'about-us.html'), aboutHtml, 'utf8');
