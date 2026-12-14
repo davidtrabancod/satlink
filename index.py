@@ -9,6 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from skyfield.api import EarthSatellite, load, wgs84
 
@@ -29,13 +30,20 @@ _radar_lock = threading.Lock()
 RADAR_GROUPS = ("stations", "starlink", "geo", "active")
 
 app = FastAPI(title="SatLink Studio API", docs_url=None, redoc_url=None)
+# The radar payload is ~2 MB of repetitive JSON; compressing it is the biggest single speed-up.
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
 
 
 @app.middleware("http")
 async def mark_api_responses_non_indexable(request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith("/api/"):
+    path = request.url.path
+    if path.startswith("/api/"):
         response.headers["X-Robots-Tag"] = "noindex"
+    elif path.startswith(("/fonts/", "/assets/")):
+        response.headers.setdefault("Cache-Control", "public, max-age=604800")
+    elif path.endswith((".js", ".css")) and "v=" in request.url.query:
+        response.headers.setdefault("Cache-Control", "public, max-age=86400")
     return response
 
 

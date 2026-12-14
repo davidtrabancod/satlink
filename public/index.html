@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#070812">
+  <meta name="theme-color" content="#050507">
   <meta name="description" content="Explora un mapa satelital en directo con posiciones estimadas de la ISS, Starlink y otros objetos. Consulta órbitas y calcula próximos pases sobre tu ubicación.">
   <title>Radar de satélites en directo | SatLink Studio</title>
   <link rel="canonical" href="https://satlink-studio.vercel.app/">
@@ -23,116 +23,93 @@
   <meta name="twitter:description" content="Mapa satelital con posiciones estimadas de la ISS, Starlink y otros objetos. Consulta órbitas y calcula próximos pases.">
   <meta name="twitter:image" content="https://satlink-studio.vercel.app/og-satlink.png">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"SatLink Studio","alternateName":"SatLink","url":"https://satlink-studio.vercel.app/","inLanguage":"es","description":"Radar de satélites en directo con posiciones orbitales estimadas, seguimiento de la ISS y Starlink, predicción de pases y análisis de enlace."}</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=sat-radar-v3-20261024">
-  <link rel="stylesheet" href="/visual-system.css?v=sat-radar-v3-20261024">
-  <link rel="stylesheet" href="/radar.css?v=sat-radar-view-menu-v1">
-  <link rel="stylesheet" href="/seo-home.css?v=3">
-  <link rel="stylesheet" href="/card-nav.css?v=9">
-  <link rel="stylesheet" href="/sidebar-launcher.css?v=3">
-  <script src="/app.js?v=sat-radar-view-menu-v1" defer></script>
-  <script src="/radar.js?v=sat-radar-init-v3" defer></script>
-  <script src="/card-nav.js?v=5" defer></script>
+  <link rel="preload" href="/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/radar.css?v=sat-redesign-v1">
+  <link rel="stylesheet" href="/site.css?v=sat-redesign-v1">
+  <script src="/sky.js?v=sat-redesign-v1" defer></script>
+  <script src="/app.js?v=sat-redesign-v1" defer></script>
+  <script src="/radar.js?v=sat-redesign-v1" defer></script>
 </head>
-<body>
-  <div class="ambient ambient-one" aria-hidden="true"></div>
-  <div class="ambient ambient-two" aria-hidden="true"></div>
-  <div class="cursor-atmosphere" aria-hidden="true"></div>
-  <button id="sidebar-open" class="sidebar-open" type="button" aria-label="Abrir ajustes de misión" aria-controls="sidebar" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h8m4 0h4M4 12h3m4 0h9M4 18h11m4 0h1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="14" cy="6" r="2" stroke="currentColor" stroke-width="1.5"/><circle cx="9" cy="12" r="2" stroke="currentColor" stroke-width="1.5"/><circle cx="17" cy="18" r="2" stroke="currentColor" stroke-width="1.5"/></svg><span class="sidebar-open-label">Ajustes</span></button>
+<body class="tab-sky">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="nebula" aria-hidden="true"></div>
+  <div class="milky" aria-hidden="true"></div>
+  <div class="glow" id="glow" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
 
-  <div class="app-shell">
-    <aside class="sidebar" id="sidebar" aria-label="Configuración de misión">
-      <div class="sidebar-top">
-        <a class="brand" href="/" aria-label="SatLink Studio, inicio">
-          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="13.5" stroke="currentColor" stroke-width="1.2"/><ellipse cx="18" cy="18" rx="6" ry="14" transform="rotate(48 18 18)" stroke="currentColor" stroke-width="1.2"/><circle cx="27.5" cy="9" r="2.1" fill="#D7FF8A"/></svg></span>
-          <span class="brand-copy"><strong>SATLINK</strong><small>ORBITAL STUDIO</small></span>
-        </a>
-        <button id="sidebar-close" class="sidebar-toggle" type="button" aria-label="Ocultar ajustes de misión" aria-controls="sidebar" aria-expanded="true">×</button>
-      </div>
-
-      <div class="sidebar-scroll">
-        <div class="side-eyebrow"><span class="live-dot"></span> CONFIGURACIÓN DE MISIÓN</div>
-
-        <section class="control-section" aria-labelledby="satellite-heading">
-          <div class="section-heading"><span class="section-icon">01</span><div><h2 id="satellite-heading">Segmento orbital</h2><p>Satélite y catálogo TLE</p></div></div>
-          <label for="group-select">Grupo de satélites</label>
-          <select id="group-select" class="field-select"><option value="stations">stations</option><option value="starlink">starlink</option><option value="geo">geo</option><option value="active">active</option></select>
-          <label for="satellite-search" class="satellite-label">Buscar satélite</label>
-          <div class="search-wrap"><span aria-hidden="true">⌕</span><input id="satellite-search" class="field-search" type="search" placeholder="Nombre o código NORAD" autocomplete="off" aria-describedby="satellite-count"></div>
-          <p id="satellite-count" class="field-help" aria-live="polite"></p>
-          <label for="satellite-select">Satélite seleccionado</label>
-          <select id="satellite-select" class="field-select"><option>ISS (ZARYA)</option></select>
-        </section>
-
-        <section class="control-section station-section" aria-labelledby="station-heading">
-          <div class="section-heading"><span class="section-icon section-icon-alt">02</span><div><h2 id="station-heading">Estación terrestre</h2><p>Ubicación del receptor</p></div></div>
-          <button id="geolocate" class="location-button" type="button"><span class="location-icon" aria-hidden="true">⌖</span><span id="location-label">Usar mi ubicación</span><span class="button-arrow" aria-hidden="true">↗</span></button>
-          <p id="location-status" class="location-status" role="status" hidden></p>
-          <div class="coordinates-grid">
-            <div class="coordinate-field"><label for="latitude">Latitud <span>°</span></label><div class="number-field"><input id="latitude" type="number" min="-90" max="90" step="any" value="43.5357"><button data-step="-" data-increment="0.01" data-target="latitude" aria-label="Restar latitud">−</button><button data-step="+" data-increment="0.01" data-target="latitude" aria-label="Sumar latitud">+</button></div></div>
-            <div class="coordinate-field"><label for="longitude">Longitud <span>°</span></label><div class="number-field"><input id="longitude" type="number" min="-180" max="180" step="any" value="-5.6615"><button data-step="-" data-increment="0.01" data-target="longitude" aria-label="Restar longitud">−</button><button data-step="+" data-increment="0.01" data-target="longitude" aria-label="Sumar longitud">+</button></div></div>
-            <div class="coordinate-field"><label for="altitude">Altitud <span>m</span></label><div class="number-field"><input id="altitude" type="number" min="-500" max="10000" step="10" value="10"><button data-step="-" data-target="altitude" aria-label="Restar altitud">−</button><button data-step="+" data-target="altitude" aria-label="Sumar altitud">+</button></div></div>
-            <div class="coordinate-field elevation-field"><label for="elevation-mask">Máscara de elevación <output id="elevation-value">10°</output></label><div class="range-field"><input id="elevation-mask" type="range" min="0" max="30" value="10"></div></div>
-          </div>
-        </section>
-      </div>
-
-      <div class="sidebar-bottom"><span class="live-dot"></span><span>TELEMETRÍA ACTIVA</span><span class="sidebar-version">V 2.0</span></div>
-    </aside>
-
-    <main class="main-content">
-      <header class="topbar card-nav-host" id="inicio">
-        <nav class="sat-card-nav" data-open="false" aria-label="Navegación principal">
-          <div class="card-nav-bar" data-nosnippet>
-            <button class="card-nav-toggle" type="button" aria-expanded="false" aria-controls="sat-main-menu"><span class="card-nav-lines" aria-hidden="true"><i></i><i></i></span><span class="card-nav-toggle-label">Menú</span></button>
-            <a class="card-nav-brand" href="#inicio" aria-label="SatLink Studio, consola"><span class="card-nav-brand-icon" aria-hidden="true">◎</span><span>SATLINK<small>ORBITAL STUDIO</small></span></a>
-            <a class="card-nav-quick card-nav-quick--radar" href="/?view=radar"><span class="specular-button__label">Abrir Sat-Radar</span></a>
-          </div>
-          <div class="card-nav-panel" id="sat-main-menu" data-nosnippet>
-            <a class="card-nav-card is-current" href="#inicio" aria-current="page"><span class="card-nav-index">01 / EXPLORAR <span aria-hidden="true">◎</span></span><strong>Consola</strong><span class="card-nav-description">Radar, globo y herramientas orbitales en una sola vista.</span><span class="card-nav-action">Abrir consola <span aria-hidden="true">↗</span></span></a>
-            <a class="card-nav-card" href="#guias"><span class="card-nav-index">02 / APRENDER <span aria-hidden="true">✦</span></span><strong>Guías</strong><span class="card-nav-description">Entiende los datos y descubre qué puedes calcular.</span><span class="card-nav-action">Explorar guías <span aria-hidden="true">↗</span></span></a>
-            <a class="card-nav-card" href="/about-us"><span class="card-nav-index">03 / PROYECTO <span aria-hidden="true">⌁</span></span><strong>About us</strong><span class="card-nav-description">Conoce SatLink y cómo interpreta las órbitas.</span><span class="card-nav-action">Conocer el proyecto <span aria-hidden="true">↗</span></span></a>
-          </div>
-        </nav>
-      </header>
-
-      <section class="hero">
-        <div class="hero-orbit" aria-hidden="true"><i></i><span></span></div>
-        <div class="hero-copy">
-          <div class="eyebrow"><span class="eyebrow-line"></span> SATLINK · RADAR DE SATÉLITES EN DIRECTO</div>
-          <h1>Radar de satélites<br><span>en directo.</span></h1>
-          <p>Explora un mapa con posiciones estimadas de la ISS, Starlink y otros satélites. Consulta altitud y trayectoria, y calcula próximos pases sobre tu ubicación.</p>
+  <div class="page">
+    <header class="hdr" id="inicio">
+      <a class="logo" href="/" aria-label="SatLink Studio, inicio">SatLink<i>.</i></a>
+      <nav class="main-nav" aria-label="Secciones">
+        <button class="nav-tab active" id="tab-sky" type="button" data-tab="sky" aria-current="page">Mi cielo</button>
+        <button class="nav-tab" id="tab-radar" type="button" data-tab="radar">Sat-Radar</button>
+        <button class="nav-tab" id="tab-passes" type="button" data-tab="passes">Pases</button>
+        <button class="nav-tab" id="tab-rf" type="button" data-tab="rf">Enlace</button>
+        <button class="nav-tab" id="tab-tracker" type="button" data-tab="tracker">Mapa 2D</button>
+        <a class="nav-link" href="#guias">Guías</a>
+      </nav>
+      <div class="hdr-r">
+        <div class="sw search-wrap-sky">
+          <label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list" aria-label="Buscar satélite" placeholder="Buscar satélite" autocomplete="off"><kbd>/</kbd></label>
+          <ul class="results" id="results" role="listbox" hidden></ul>
         </div>
+        <button class="btn-fx" id="nightBtn" type="button" aria-pressed="false">☾ <span>Vista nocturna</span></button>
+        <button class="btn-fx" id="fxBtn" type="button" aria-expanded="false" aria-controls="fxPanel">Efectos ✦</button>
+        <button id="sidebar-open" class="btn-fx" type="button" aria-label="Abrir ajustes de estación y satélite" aria-controls="sidebar" aria-expanded="false">Estación ⚙</button>
+        <div class="panel" id="fxPanel" hidden>
+          <h2>EFECTOS</h2>
+          <div class="presets"><button type="button" data-p="max">Máximo</button><button type="button" data-p="bal">Equilibrado</button><button type="button" data-p="min">Mínimo</button></div>
+          <label><input type="checkbox" data-fx="cam"> Transición de cámara</label>
+          <label><input type="checkbox" data-fx="cities"> Luces de ciudades</label>
+          <label><input type="checkbox" data-fx="stars"> Estrellas con parpadeo</label>
+          <label><input type="checkbox" data-fx="shoot"> Estrellas fugaces</label>
+          <label><input type="checkbox" data-fx="nebula"> Nebulosa y Vía Láctea</label>
+          <label><input type="checkbox" data-fx="rotate"> Globo que gira</label>
+          <label><input type="checkbox" data-fx="orbit"> Órbita con estela</label>
+          <label><input type="checkbox" data-fx="shimmer"> Brillo en el titular</label>
+          <label><input type="checkbox" data-fx="parallax"> Paralaje con el ratón</label>
+          <label><input type="checkbox" data-fx="glow"> Luz que sigue al cursor</label>
+          <label><input type="checkbox" data-fx="grain"> Grano de película</label>
+          <div class="fps" id="fps">— FPS</div>
+        </div>
+      </div>
+    </header>
 
-        <div class="view-switcher" data-nosnippet>
-          <span class="switcher-label">HERRAMIENTA ACTIVA</span>
-          <button id="view-select-trigger" class="view-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="view-menu">
-            <span class="trigger-icon" aria-hidden="true">◉</span><span id="active-view-name">Globo 3D</span><svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <div id="view-menu" class="view-menu" role="listbox" aria-label="Funciones de SatLink" hidden>
-            <div class="menu-caption">EXPLORA LA MISIÓN<span>05 VISTAS</span></div>
-            <button class="tab-button" id="tab-tracker" type="button" role="option" aria-selected="false" aria-controls="tracker-view" tabindex="-1" data-tab="tracker"><span class="option-index">01</span><span class="option-symbol">⌖</span><span class="option-copy"><strong>Tracker 2D</strong><small>Trayectoria sobre el mapa</small></span><span class="option-arrow">↗</span></button>
-            <button class="tab-button active" id="tab-globe" type="button" role="option" aria-selected="true" aria-controls="globe-view" tabindex="-1" data-tab="globe"><span class="option-index">02</span><span class="option-symbol">◎</span><span class="option-copy"><strong>Globo 3D</strong><small>Órbita en tiempo real</small></span><span class="option-arrow">↗</span></button>
-            <button class="tab-button" id="tab-passes" type="button" role="option" aria-selected="false" aria-controls="passes-view" tabindex="-1" data-tab="passes"><span class="option-index">03</span><span class="option-symbol">◷</span><span class="option-copy"><strong>Predicción de pases</strong><small>Ventanas de visibilidad</small></span><span class="option-arrow">↗</span></button>
-            <button class="tab-button" id="tab-rf" type="button" role="option" aria-selected="false" aria-controls="rf-view" tabindex="-1" data-tab="rf"><span class="option-index">04</span><span class="option-symbol">⌁</span><span class="option-copy"><strong>Link budget &amp; Doppler</strong><small>Rendimiento de radiofrecuencia</small></span><span class="option-arrow">↗</span></button>
-            <button class="tab-button" id="tab-radar" type="button" role="option" aria-selected="false" aria-controls="radar-view" tabindex="-1" data-tab="radar"><span class="option-index">05</span><span class="option-symbol">✦</span><span class="option-copy"><strong>Sat-Radar</strong><small>Constelaciones en tiempo real</small></span><span class="option-arrow">↗</span></button>
-            <div class="menu-hint">Selecciona una vista <kbd>ESC</kbd></div>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+    <main id="main">
+      <section id="sky-view" class="view sky-view" aria-label="Mi cielo: satélite en seguimiento">
+        <div id="globeWrap"><canvas id="globe" role="img" aria-label="Globo terrestre interactivo con la órbita del satélite elegido. Arrastra para girarlo."></canvas></div>
+        <div class="gcap">
+          <button class="gbtn" id="follow" type="button" hidden>◎ CENTRAR EN ISS</button>
+          <div class="gbtn" id="ntag" hidden>☾ VISTA NOCTURNA · LUCES DE CIUDADES</div>
+        </div>
+        <div class="hero-wrap">
+          <div class="hero" id="hero">
+            <div class="live"><span class="dot"></span><span id="liveTxt">SATLINK · RADAR DE SATÉLITES EN DIRECTO</span></div>
+            <h1 id="h1"><span class="w"><span style="--i:0">Radar</span></span> <span class="w"><span style="--i:1">de</span></span> <span class="w"><span style="--i:2">satélites</span></span> <span class="w"><span class="shim" style="--i:3">en directo.</span></span></h1>
+            <p class="lead" id="lead">Explora un mapa con posiciones estimadas de la ISS, Starlink y otros satélites. Consulta altitud y trayectoria, y calcula próximos pases sobre tu ubicación.</p>
           </div>
+          <button class="cta" type="button" data-tab="passes">Ver todos mis pases →</button>
+          <div class="sats" id="sats" role="group" aria-label="Elegir satélite"><span>SATÉLITE</span></div>
+        </div>
+        <div class="dockwrap" aria-label="Telemetría">
+          <div class="dock">
+            <div class="cell hot"><small id="hud-pass-label">PRÓXIMO PASE</small><b id="hud-countdown">Calculando…</b></div>
+            <div class="cell"><small>ESTACIÓN</small><b id="hud-station">43.54°, −5.66°</b></div>
+            <div class="cell"><small id="hud-elev-label">ELEV. MÁXIMA</small><b id="hud-elev">—</b></div>
+            <div class="cell"><small>ALTITUD</small><b id="hud-alt">—</b></div>
+            <div class="cell"><small>VELOCIDAD</small><b id="hud-speed">—</b></div>
+            <div class="cell"><small>HORA</small><b id="hud-clock">--:--:-- UTC</b></div>
+          </div>
+          <div class="tl"><span>PRÓXIMAS 24 H</span><div class="track" id="track" aria-hidden="true"></div><span>ahora → +24 h</span></div>
         </div>
       </section>
 
-      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-
-      <section class="mission-overview" aria-label="Resumen de misión">
-        <article class="overview-card satellite-card"><span class="overview-orb" aria-hidden="true">◉</span><span class="overview-label">SATÉLITE ACTIVO</span><strong id="hud-satellite">ISS (ZARYA)</strong><small>OBJETO EN SEGUIMIENTO</small></article>
-        <article class="overview-card"><span class="overview-label">ESTACIÓN TERRESTRE</span><strong id="hud-station">43.54°, −5.66°</strong><small>COORDENADAS GS</small></article>
-        <article class="overview-card pass-card"><span class="overview-label" id="hud-pass-label">PRÓXIMO PASE</span><strong id="hud-countdown">Calculando…</strong><small>AOS · TIEMPO RESTANTE</small></article>
-        <article class="overview-card clock-card"><span class="overview-label">HORA UNIVERSAL</span><strong id="hud-clock">--:--:-- UTC</strong><small>RELOJ DE MISIÓN</small></article>
-      </section>
-
-      <section id="radar-view" class="view radar-view" role="tabpanel" aria-labelledby="tab-radar" hidden>
+      <section id="radar-view" class="view radar-view" hidden>
         <div class="radar-intro">
           <div class="radar-intro-copy"><div class="radar-eyebrow"><span class="radar-live-dot"></span> SAT-RADAR / OBSERVACIÓN GLOBAL</div><h2>El cielo, <em>en movimiento.</em></h2><p>Explora las posiciones calculadas de los satélites del catálogo. Selecciona cualquier señal para conocer su órbita.</p></div>
         <div class="radar-intro-actions"><span class="radar-count-label">OBJETOS VISIBLES</span><strong id="radar-total">—</strong></div>
@@ -175,7 +152,7 @@
         <div class="radar-foot"><span id="radar-status" role="status" aria-live="polite">Preparando red orbital…</span><span>POSICIONES PROPAGADAS DESDE TLE · ACTUALIZACIÓN CADA 10 S</span></div>
       </section>
 
-      <section id="tracker-view" class="view" role="tabpanel" aria-labelledby="tab-tracker" hidden>
+      <section id="tracker-view" class="view" hidden>
         <div class="view-heading-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> VISTA 01 · TELEMETRÍA</div><h2 class="view-heading">Trayectoria terrestre</h2></div><span class="view-chip"><span></span> GROUND TRACK · LIVE</span></div>
         <div class="metric-grid">
           <article class="metric-card"><div class="metric-label">Latitud sub-satélite</div><div class="metric-value" id="metric-lat">--°</div></article>
@@ -186,18 +163,13 @@
         <div class="visual-frame tracker-frame"><div class="visual-topline"><span>MAPA · PROYECCIÓN EQUIRECTANGULAR</span><span>UTC / EN DIRECTO</span></div><div id="tracker-stage"><canvas id="tracker-canvas" aria-label="Mapa del recorrido orbital"></canvas></div><div class="visual-bottomline"><span><i class="legend-dot satellite-dot"></i> SATÉLITE</span><span><i class="legend-dot station-dot"></i> ESTACIÓN</span><span><i class="legend-line"></i> RUTA ORBITAL</span></div></div>
       </section>
 
-      <section id="globe-view" class="view" role="tabpanel" aria-labelledby="tab-globe">
-        <div class="view-heading-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> VISTA 02 · TIERRA EN TIEMPO REAL</div><h2 class="view-heading">La órbita, en perspectiva.</h2></div><span class="view-chip"><span></span> ECEF · <b id="globe-satellite">ISS (ZARYA)</b></span></div>
-        <div class="visual-frame globe-frame"><div class="visual-topline"><span>REPRESENTACIÓN ORBITAL 3D</span><span>ARRASTRA PARA EXPLORAR <span class="drag-hint">↗</span></span></div><div class="globe-orbit-decoration" aria-hidden="true"><span></span><i></i><b></b></div><div id="globe-stage"><canvas id="globe-canvas" aria-label="Globo terrestre 3D con órbita del satélite"></canvas></div><div class="globe-coordinate" aria-hidden="true"><span>TIERRA</span><strong>WGS 84</strong></div><div class="visual-bottomline"><span><i class="legend-dot satellite-dot"></i> SATÉLITE EN ÓRBITA</span><span><i class="legend-line"></i> TRAZA ORBITAL</span><span class="canvas-hint">ROTACIÓN AUTOMÁTICA</span></div></div>
-      </section>
-
-      <section id="passes-view" class="view" role="tabpanel" aria-labelledby="tab-passes" hidden>
+      <section id="passes-view" class="view" hidden>
         <div class="view-heading-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> VISTA 03 · PLANIFICACIÓN</div><h2 class="view-heading">Próximos pases</h2></div><span class="view-chip"><span></span> VISIBILIDAD CALCULADA</span></div>
         <div class="pass-table-wrap"><table class="pass-table"><thead><tr><th>AOS <small>UTC</small></th><th>Elevación máxima</th><th>LOS <small>UTC</small></th><th>Duración</th></tr></thead><tbody id="passes-body"></tbody></table></div>
         <p id="passes-empty" class="empty-state" hidden>No hay pases visibles para los parámetros actuales.</p>
       </section>
 
-      <section id="rf-view" class="view" role="tabpanel" aria-labelledby="tab-rf" hidden>
+      <section id="rf-view" class="view" hidden>
         <div class="view-heading-row rf-heading-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> VISTA 04 · RADIOFRECUENCIA</div><h2 class="view-heading">Presupuesto de enlace</h2><p class="section-intro">Ajusta el escenario y consulta el comportamiento del enlace para esta órbita.</p></div><span class="view-chip">DOPPLER · EN TIEMPO REAL</span></div>
         <form id="rf-form" class="rf-layout">
           <section class="rf-panel" aria-labelledby="rf-tx-heading"><div class="rf-panel-heading"><span class="rf-panel-index">01</span><div><h3 id="rf-tx-heading">Transmisor satelital</h3><p>Parámetros de bajada para la estimación</p></div></div><div class="rf-fields">
@@ -236,8 +208,43 @@
         </div>
         <p class="discover-note">Las posiciones son estimaciones propagadas desde elementos orbitales TLE; no son mediciones GPS transmitidas por los satélites. La precisión depende de la antigüedad y calidad de esos datos.</p>
       </section>
-      <footer class="site-footer"><span>© SATLINK STUDIO</span><span>DATOS ORBITALES: <a href="https://celestrak.org/" target="_blank" rel="noopener noreferrer">CELESTRAK</a></span><span>HECHO PARA EXPLORAR MÁS LEJOS <i></i></span></footer>
+      
+    
+      <footer class="site-footer"><span>© SATLINK STUDIO</span><a href="/about-us">ABOUT US</a><span>DATOS ORBITALES: <a href="https://celestrak.org/" target="_blank" rel="noopener noreferrer">CELESTRAK</a></span><span>POSICIONES ESTIMADAS DESDE TLE · NO SON MEDICIONES GPS</span></footer>
     </main>
   </div>
+
+  <aside class="sidebar" id="sidebar" aria-label="Estación y satélite">
+    <div class="sidebar-top"><strong>Estación y satélite</strong><button id="sidebar-close" class="sidebar-toggle" type="button" aria-label="Cerrar ajustes" aria-controls="sidebar" aria-expanded="false">×</button></div>
+    <div class="sidebar-scroll">
+        <div class="side-eyebrow"><span class="live-dot"></span> CONFIGURACIÓN DE MISIÓN</div>
+
+        <section class="control-section" aria-labelledby="satellite-heading">
+          <div class="section-heading"><span class="section-icon">01</span><div><h2 id="satellite-heading">Segmento orbital</h2><p>Satélite y catálogo TLE</p></div></div>
+          <label for="group-select">Grupo de satélites</label>
+          <select id="group-select" class="field-select"><option value="stations">stations</option><option value="starlink">starlink</option><option value="geo">geo</option><option value="active">active</option></select>
+          <label for="satellite-search" class="satellite-label">Buscar satélite</label>
+          <div class="search-wrap"><span aria-hidden="true">⌕</span><input id="satellite-search" class="field-search" type="search" placeholder="Nombre o código NORAD" autocomplete="off" aria-describedby="satellite-count"></div>
+          <p id="satellite-count" class="field-help" aria-live="polite"></p>
+          <label for="satellite-select">Satélite seleccionado</label>
+          <select id="satellite-select" class="field-select"><option>ISS (ZARYA)</option></select>
+        </section>
+
+        <section class="control-section station-section" aria-labelledby="station-heading">
+          <div class="section-heading"><span class="section-icon section-icon-alt">02</span><div><h2 id="station-heading">Estación terrestre</h2><p>Ubicación del receptor</p></div></div>
+          <button id="geolocate" class="location-button" type="button"><span class="location-icon" aria-hidden="true">⌖</span><span id="location-label">Usar mi ubicación</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+          <p id="location-status" class="location-status" role="status" hidden></p>
+          <div class="coordinates-grid">
+            <div class="coordinate-field"><label for="latitude">Latitud <span>°</span></label><div class="number-field"><input id="latitude" type="number" min="-90" max="90" step="any" value="43.5357"><button data-step="-" data-increment="0.01" data-target="latitude" aria-label="Restar latitud">−</button><button data-step="+" data-increment="0.01" data-target="latitude" aria-label="Sumar latitud">+</button></div></div>
+            <div class="coordinate-field"><label for="longitude">Longitud <span>°</span></label><div class="number-field"><input id="longitude" type="number" min="-180" max="180" step="any" value="-5.6615"><button data-step="-" data-increment="0.01" data-target="longitude" aria-label="Restar longitud">−</button><button data-step="+" data-increment="0.01" data-target="longitude" aria-label="Sumar longitud">+</button></div></div>
+            <div class="coordinate-field"><label for="altitude">Altitud <span>m</span></label><div class="number-field"><input id="altitude" type="number" min="-500" max="10000" step="10" value="10"><button data-step="-" data-target="altitude" aria-label="Restar altitud">−</button><button data-step="+" data-target="altitude" aria-label="Sumar altitud">+</button></div></div>
+            <div class="coordinate-field elevation-field"><label for="elevation-mask">Máscara de elevación <output id="elevation-value">10°</output></label><div class="range-field"><input id="elevation-mask" type="range" min="0" max="30" value="10"></div></div>
+          </div>
+        </section>
+      </div>
+
+      
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
 </body>
 </html>

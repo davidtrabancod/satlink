@@ -8,7 +8,7 @@
   const terrainCache = { width: 0, height: 0, pad: 0, zoom: 0, scale: 0, panX: 0, panY: 0, dpr: 0, dirty: true };
   let context = screenContext;
   let loadingStartedAt = 0, hideLoadingTimer = 0;
-  const colors = { stations: "#e5fb9a", starlink: "#78e2ee", geo: "#bca9ff", active: "#89a8c5" };
+  const colors = { stations: "#e5fb9a", starlink: "#78e2ee", geo: "#bca9ff", active: "#A3A19A" };
   const groups = Object.keys(colors);
   const maxZoom = 256;
   const topoThreshold = 8;
@@ -199,9 +199,9 @@
         }
       }
     }
-    context.fillStyle = "rgba(19, 54, 72, .92)";
+    context.fillStyle = "rgba(45,45,47,.92)";
     context.fill("evenodd");
-    context.strokeStyle = "rgba(116, 191, 207, .34)";
+    context.strokeStyle = "rgba(170,170,172,.34)";
     context.lineWidth = .85;
     context.stroke();
   }
@@ -321,9 +321,9 @@
       previous = point.longitude;
     }
     context.setLineDash([5, 5]);
-    context.strokeStyle = "rgba(175, 246, 245, .7)";
+    context.strokeStyle = "rgba(225,225,227,.7)";
     context.lineWidth = 1.3;
-    context.shadowColor = "rgba(107, 238, 238, .65)";
+    context.shadowColor = "rgba(199,199,201,.65)";
     context.shadowBlur = 8;
     context.stroke();
     context.shadowBlur = 0;
@@ -333,12 +333,12 @@
   function drawTerrain() {
     const { width, height } = radar.map;
     const ocean = context.createRadialGradient(width * .53, height * .43, 0, width * .5, height * .5, Math.max(width, height) * .78);
-    ocean.addColorStop(0, "#10324b"); ocean.addColorStop(.55, "#081e32"); ocean.addColorStop(1, "#051320");
+    ocean.addColorStop(0, "#141517"); ocean.addColorStop(.55, "#0b0c0e"); ocean.addColorStop(1, "#060608");
     context.fillStyle = ocean;
     context.fillRect(0, 0, width, height);
 
     context.lineWidth = 1;
-    context.strokeStyle = "rgba(98, 163, 190, .12)";
+    context.strokeStyle = "rgba(146,146,148,.12)";
     context.beginPath();
     for (let longitude = -180; longitude <= 180; longitude += 30) {
       const [x, top] = project(longitude, 90), [, bottom] = project(longitude, -90);
@@ -425,7 +425,7 @@
       context.fill();
       context.shadowBlur = 0;
       if (radar.map.zoom >= 5) {
-        context.strokeStyle = "rgba(233, 252, 255, .32)";
+        context.strokeStyle = "rgba(247,247,249,.32)";
         context.lineWidth = .65;
         context.stroke();
       }
