@@ -21,6 +21,7 @@
   function applyFx() {
     boxes.forEach(function (b) { b.checked = !!fx[b.dataset.fx]; document.body.classList.toggle("no-" + b.dataset.fx, !fx[b.dataset.fx]); });
     if (!fx.stars) sc.clearRect(0, 0, W, H);
+    starsDirty = true; if (typeof wake === "function") wake();
     try { localStorage.setItem("satlinkFx", JSON.stringify(fx)); } catch (_) {}
   }
   boxes.forEach(function (b) { b.addEventListener("change", function () { fx[b.dataset.fx] = b.checked ? 1 : 0; applyFx(); }); });
@@ -474,8 +475,8 @@
   });
 
   /* ---------- loop ---------- */
-  var glow = $("glow"), gx = innerWidth / 2, gy = innerHeight / 2, last = performance.now(), running = true, fc = 0, ft = 0, fpsEl = $("fps"), frameN = 0, Lprev = L0;
-  addEventListener("pointermove", function (e) { mouse.x = e.clientX; mouse.y = e.clientY; mouse.nx = e.clientX / innerWidth * 2 - 1; mouse.ny = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+  var starsDirty = true, glow = $("glow"), gx = innerWidth / 2, gy = innerHeight / 2, last = performance.now(), running = true, fc = 0, ft = 0, fpsEl = $("fps"), frameN = 0, Lprev = L0;
+  addEventListener("pointermove", function (e) { mouse.x = e.clientX; mouse.y = e.clientY; mouse.nx = e.clientX / innerWidth * 2 - 1; mouse.ny = e.clientY / innerHeight * 2 - 1; if (fx.glow) wake(); }, { passive: true });
   function frame(now) {
     if (document.hidden) { running = false; return; }
     var dt = Math.min(.05, (now - last) / 1000); last = now; dtGlobal = dt; tt += dt; frameN++;
@@ -484,16 +485,19 @@
       updateCam(dt);
       var dL = L0 - Lprev; Lprev = L0; camOff -= dL; camV += (dL / dt - camV) * (1 - Math.exp(-dt * 10));
     } else { Lprev = L0; camV *= .9; }
-    /* off the home view the starfield is nearly static: redraw it about every 1.5 s so the CPU/GPU stay free for the maps */
-    if (fx.stars && (skyTab || frameN % 90 === 0)) drawSky(tt);
+    /* off the home view the starfield is static: paint it once (tab change, resize, effects toggle) so a periodic full-screen canvas repaint never competes with the maps */
+    if (fx.stars && (skyTab || starsDirty)) { drawSky(tt); starsDirty = false; }
     if (skyTab) drawGlobe(tt);
     if (fx.glow) { gx += (mouse.x - gx) * .12; gy += (mouse.y - gy) * .12; glow.style.transform = "translate3d(" + gx.toFixed(1) + "px," + gy.toFixed(1) + "px,0)"; }
     fc++; ft += dt; if (ft >= .5) { if (!fxPanel.hidden) fpsEl.textContent = Math.round(fc / ft) + " FPS · " + stars.length + " estrellas · " + dots.length + " puntos · " + lights.length + " luces"; fc = 0; ft = 0; }
+    /* idle off the home view: nothing animates there, so stop the loop until something wakes it */
+    if (!skyTab && !fx.glow) { running = false; return; }
     requestAnimationFrame(frame);
   }
+  function wake() { if (!running && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
   document.addEventListener("visibilitychange", function () { if (!document.hidden && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } });
-  addEventListener("resize", resize);
-  window.addEventListener("satlink:tab", function (e) { if (e.detail === "sky") requestAnimationFrame(function () { var s = gc.clientWidth; if (s && gc.width !== Math.round(s * DPR)) { gc.width = s * DPR; gc.height = s * DPR; } }); });
+  addEventListener("resize", function () { resize(); starsDirty = true; wake(); });
+  window.addEventListener("satlink:tab", function (e) { starsDirty = true; wake(); if (e.detail === "sky") requestAnimationFrame(function () { var s = gc.clientWidth; if (s && gc.width !== Math.round(s * DPR)) { gc.width = s * DPR; gc.height = s * DPR; } }); });
 
   resize(); applyFx(); requestAnimationFrame(frame);
   window.SatSky = { setNight: setNight, flyToSatellite: function () { follow = true; var tg = followTarget(); flyTo(tg[0], tg[1], satZoom(), 1.6, .12); } };
