@@ -78,13 +78,18 @@ SEO_PAGES = {
     "radar-de-satelites",
     "satelites-en-directo",
     "prediccion-de-pases",
-    "enlace-satelital-doppler",
     "about-us",
 }
 
 
+# Retired pages keep a permanent redirect so links and search results do not break.
+RETIRED_PAGES = {"enlace-satelital-doppler"}
+
+
 @app.get("/{page_slug}")
 def seo_page(page_slug: str):
+    if page_slug in RETIRED_PAGES:
+        return RedirectResponse(url="/", status_code=301)
     if page_slug not in SEO_PAGES:
         candidate = (PUBLIC / page_slug).resolve()
         if candidate.is_relative_to(PUBLIC.resolve()) and candidate.is_file():

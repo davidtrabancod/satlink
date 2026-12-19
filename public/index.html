@@ -26,13 +26,13 @@
   <link rel="preload" href="/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/radar.css?v=sat-redesign-v11">
-  <link rel="stylesheet" href="/site.css?v=sat-redesign-v11">
+  <link rel="stylesheet" href="/radar.css?v=sat-redesign-v12">
+  <link rel="stylesheet" href="/site.css?v=sat-redesign-v12">
   <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script>
   <script defer src="/_vercel/insights/script.js"></script>
-  <script src="/sky.js?v=sat-redesign-v11" defer></script>
-  <script src="/app.js?v=sat-redesign-v11" defer></script>
-  <script src="/radar.js?v=sat-redesign-v11" defer></script>
+  <script src="/sky.js?v=sat-redesign-v12" defer></script>
+  <script src="/app.js?v=sat-redesign-v12" defer></script>
+  <script src="/radar.js?v=sat-redesign-v12" defer></script>
 </head>
 <body class="tab-sky">
   <canvas id="sky" aria-hidden="true"></canvas>
@@ -49,8 +49,6 @@
         <button class="nav-tab active" id="tab-sky" type="button" data-tab="sky" aria-current="page">Mi cielo</button>
         <button class="nav-tab" id="tab-radar" type="button" data-tab="radar">Sat-Radar</button>
         <button class="nav-tab" id="tab-passes" type="button" data-tab="passes">Pases</button>
-        <button class="nav-tab" id="tab-rf" type="button" data-tab="rf">Enlace</button>
-        <button class="nav-tab" id="tab-tracker" type="button" data-tab="tracker">Mapa 2D</button>
         <a class="nav-link" href="#guias">Guías</a>
       </nav>
       <div class="hdr-r">
@@ -154,50 +152,10 @@
         <div class="radar-foot"><span id="radar-status" role="status" aria-live="polite">Preparando red orbital…</span><span>POSICIONES PROPAGADAS DESDE TLE · ACTUALIZACIÓN CADA 10 S</span></div>
       </section>
 
-      <section id="tracker-view" class="view" hidden>
-        <div class="view-heading-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> VISTA 01 · TELEMETRÍA</div><h2 class="view-heading">Trayectoria terrestre</h2></div><span class="view-chip"><span></span> GROUND TRACK · LIVE</span></div>
-        <div class="metric-grid">
-          <article class="metric-card"><div class="metric-label">Latitud sub-satélite</div><div class="metric-value" id="metric-lat">--°</div></article>
-          <article class="metric-card"><div class="metric-label">Longitud sub-satélite</div><div class="metric-value" id="metric-lon">--°</div></article>
-          <article class="metric-card"><div class="metric-label">Altitud orbital</div><div class="metric-value" id="metric-alt">-- km</div></article>
-          <article class="metric-card"><div class="metric-label">Velocidad orbital</div><div class="metric-value" id="metric-speed">-- km/s</div></article>
-        </div>
-        <div class="visual-frame tracker-frame"><div class="visual-topline"><span>MAPA · PROYECCIÓN EQUIRECTANGULAR</span><span>UTC / EN DIRECTO</span></div><div id="tracker-stage"><canvas id="tracker-canvas" aria-label="Mapa del recorrido orbital"></canvas></div><div class="visual-bottomline"><span><i class="legend-dot satellite-dot"></i> SATÉLITE</span><span><i class="legend-dot station-dot"></i> ESTACIÓN</span><span><i class="legend-line"></i> RUTA ORBITAL</span></div></div>
-      </section>
-
       <section id="passes-view" class="view" hidden>
         <div class="view-heading-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> VISTA 03 · PLANIFICACIÓN</div><h2 class="view-heading">Próximos pases</h2></div><span class="view-chip"><span></span> VISIBILIDAD CALCULADA</span></div>
         <div class="pass-table-wrap"><table class="pass-table"><thead><tr><th>AOS <small>UTC</small></th><th>Elevación máxima</th><th>LOS <small>UTC</small></th><th>Duración</th></tr></thead><tbody id="passes-body"></tbody></table></div>
         <p id="passes-empty" class="empty-state" hidden>No hay pases visibles para los parámetros actuales.</p>
-      </section>
-
-      <section id="rf-view" class="view" hidden>
-        <div class="view-heading-row rf-heading-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> VISTA 04 · RADIOFRECUENCIA</div><h2 class="view-heading">Presupuesto de enlace</h2><p class="section-intro">Ajusta el escenario y consulta el comportamiento del enlace para esta órbita.</p></div><span class="view-chip">DOPPLER · EN TIEMPO REAL</span></div>
-        <form id="rf-form" class="rf-layout">
-          <section class="rf-panel" aria-labelledby="rf-tx-heading"><div class="rf-panel-heading"><span class="rf-panel-index">01</span><div><h3 id="rf-tx-heading">Transmisor satelital</h3><p>Parámetros de bajada para la estimación</p></div></div><div class="rf-fields">
-            <label for="rf-frequency">Frecuencia <small>MHz</small><input id="rf-frequency" type="number" min="1" max="100000" step="0.1" value="145.8" required></label>
-            <label for="rf-tx-power">Potencia TX <small>dBW</small><input id="rf-tx-power" type="number" min="-100" max="100" step="0.1" value="5" required></label>
-            <label for="rf-tx-gain">Ganancia antena TX <small>dBi</small><input id="rf-tx-gain" type="number" min="-20" max="100" step="0.1" value="0" required></label>
-            <label for="rf-tx-losses">Pérdidas TX <small>dB</small><input id="rf-tx-losses" type="number" min="0" max="100" step="0.1" value="1" required></label>
-          </div></section>
-          <section class="rf-panel" aria-labelledby="rf-rx-heading"><div class="rf-panel-heading"><span class="rf-panel-index rf-panel-index-alt">02</span><div><h3 id="rf-rx-heading">Receptor terrestre</h3><p>Antena, ruido y requisitos del módem</p></div></div><div class="rf-fields">
-            <label for="rf-rx-gain">Ganancia antena RX <small>dBi</small><input id="rf-rx-gain" type="number" min="-20" max="100" step="0.1" value="12" required></label>
-            <label for="rf-noise-temp">Temperatura de ruido <small>K</small><input id="rf-noise-temp" type="number" min="1" max="100000" step="1" value="200" required></label>
-            <label for="rf-bandwidth">Ancho de banda <small>Hz</small><input id="rf-bandwidth" type="number" min="1" max="100000000000" step="any" value="25000" required></label>
-            <label for="rf-required-ebn0">Eb/N₀ requerido <small>dB</small><input id="rf-required-ebn0" type="number" min="-50" max="100" step="0.1" value="10" required></label>
-          </div></section>
-          <div class="rf-actions"><p>Los valores de antena y transmisor son supuestos editables; no se obtienen del TLE.</p><button id="rf-calculate" class="primary-button" type="submit"><span aria-hidden="true">⌁</span> Calcular enlace</button></div>
-        </form>
-        <p id="rf-status" class="rf-status" role="status" aria-live="polite"></p>
-        <div id="rf-results" class="rf-results" aria-live="polite">
-          <article class="rf-result-card"><span>Distancia oblicua</span><strong id="rf-range">—</strong></article>
-          <article class="rf-result-card"><span>Pérdida espacio libre</span><strong id="rf-fspl">—</strong></article>
-          <article class="rf-result-card"><span>Potencia recibida</span><strong id="rf-power">—</strong></article>
-          <article class="rf-result-card"><span>C/N</span><strong id="rf-cn">—</strong></article>
-          <article class="rf-result-card"><span>Eb/N₀</span><strong id="rf-ebn0">—</strong></article>
-          <article id="rf-margin-card" class="rf-result-card rf-margin-card"><span>Margen de enlace</span><strong id="rf-margin">—</strong><small id="rf-margin-note">En espera del cálculo</small></article>
-          <article class="rf-result-card rf-doppler-card"><span>Desplazamiento Doppler</span><strong id="rf-doppler">—</strong><small>Signo positivo: satélite acercándose</small></article>
-        </div>
       </section>
 
       <section class="discover" id="guias" aria-labelledby="discover-title">
@@ -206,7 +164,6 @@
           <a href="/radar-de-satelites" class="discover-card"><span>GUÍA 01 / SAT-RADAR</span><strong>Cómo leer el radar</strong><small>Qué representa cada punto, cómo se calculan sus posiciones y qué puedes filtrar.</small><b>Leer guía <span aria-hidden="true">↗</span></b></a>
           <a href="/satelites-en-directo" class="discover-card"><span>GUÍA 02 / SEGUIMIENTO</span><strong>Satélites en directo</strong><small>Cómo interpretar la posición de la ISS, Starlink y otros objetos.</small><b>Leer guía <span aria-hidden="true">↗</span></b></a>
           <a href="/prediccion-de-pases" class="discover-card"><span>GUÍA 03 / PASES</span><strong>Planificar un pase</strong><small>Qué significan AOS, LOS y la máscara de elevación para tu estación.</small><b>Leer guía <span aria-hidden="true">↗</span></b></a>
-          <a href="/enlace-satelital-doppler" class="discover-card"><span>GUÍA 04 / RADIO</span><strong>Entender el enlace</strong><small>Cómo interpretar pérdidas, margen y desplazamiento Doppler.</small><b>Leer guía <span aria-hidden="true">↗</span></b></a>
         </div>
         <p class="discover-note">Las posiciones son estimaciones propagadas desde elementos orbitales TLE; no son mediciones GPS transmitidas por los satélites. La precisión depende de la antigüedad y calidad de esos datos.</p>
       </section>

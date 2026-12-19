@@ -1,17 +1,17 @@
 # SatLink Studio
 
-Plataforma de seguimiento de satélites, predicción de pases sobre estaciones terrestres y planificación de radioenlaces.
+Plataforma de seguimiento de satélites, predicción de pases sobre estaciones terrestres y cálculo de radioenlaces.
 
 La interfaz es una aplicación web estática servida por FastAPI. La API usa Skyfield para propagar las órbitas y Vercel Python Functions para el despliegue.
 
 ## Funciones
 
 - Seguimiento orbital con elementos TLE de CelesTrak.
-- Vista 2D del recorrido terrestre y globo 3D interactivo.
+- Globo 3D interactivo con la órbita y la trayectoria terrestre del satélite.
 - Predicción de AOS, elevación máxima y LOS para una estación terrestre.
-- Estimación de balance de enlace y desplazamiento Doppler con parámetros editables.
+- Estimación de balance de enlace y desplazamiento Doppler con parámetros editables, disponible en la API (`GET /api/link-budget`) y en `src/satlink/core/link_budget.py`; la web ya no incluye una pantalla para ello.
 - Búsqueda de satélites en catálogos grandes de CelesTrak.
-- Sat-Radar: mapa global de todos los objetos de los grupos indexados, marcadores circulares por color, zoom de hasta 256×, capas de grupo que se pueden mostrar u ocultar por separado, búsqueda, selección y ficha orbital que se puede cerrar. Las posiciones se recalculan cada 10 segundos mediante propagación SGP4 de los TLE; no son mediciones GPS directas.
+- Sat-Radar: mapa global de todos los objetos de los grupos indexados, marcadores circulares por color, zoom fluido de hasta 14 niveles, capas de grupo que se pueden mostrar u ocultar por separado, búsqueda, selección y ficha orbital que se puede cerrar. Las posiciones se recalculan cada 10 segundos mediante propagación SGP4 de los TLE; no son mediciones GPS directas.
 - Configuración manual de la estación y geolocalización desde el navegador.
 - Diseño adaptable a escritorio y móvil.
 
