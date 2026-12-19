@@ -21,29 +21,27 @@
     active: false, visibleGroups: new Set(groups), satellites: [], byId: new Map(), filtered: [], searchOpen: false,
     sourceNote: "", selectedId: null, selectionDismissed: false, track: null, trackAt: 0, trackController: null,
     request: null, serial: 0, timer: 0, ringFrame: 0, selectedMotion: null, searchTimer: 0,
-    map: null, mapLoaded: false, baseZoom: 1, dragging: false, hoverFrame: 0, hoverEvent: null,
+    map: null, mapLoaded: false, dataError: false, baseZoom: 1, dragging: false, hoverFrame: 0, hoverEvent: null,
   };
-  let loadingStartedAt = 0, hideLoadingTimer = 0, libPromise = null, mapPromise = null, prefetched = null;
+  let loadingStartedAt = 0, hideLoadingTimer = 0, showLoadingTimer = 0, libPromise = null, mapPromise = null, prefetched = null;
 
   function status(message) { $("#radar-status").textContent = message; }
+  // The loader only appears if loading takes noticeably long, so a warm start never flashes it.
   function setInitialLoading(visible, detail) {
     const loader = $("#radar-loading");
     if (!loader) return;
+    if (detail) $("#radar-loading-detail").textContent = detail;
     if (visible) {
-      if (loader.hidden) loadingStartedAt = performance.now();
       window.clearTimeout(hideLoadingTimer);
       hideLoadingTimer = 0;
-      loader.hidden = false;
-    } else if (!loader.hidden) {
-      const remaining = Math.max(0, 640 - (performance.now() - loadingStartedAt));
-      window.clearTimeout(hideLoadingTimer);
-      hideLoadingTimer = window.setTimeout(() => {
-        loader.hidden = true;
-        loadingStartedAt = 0;
-        hideLoadingTimer = 0;
-      }, remaining);
+      if (!loader.hidden || showLoadingTimer) return;
+      showLoadingTimer = window.setTimeout(() => { showLoadingTimer = 0; loadingStartedAt = performance.now(); loader.hidden = false; }, 150);
+    } else {
+      window.clearTimeout(showLoadingTimer);
+      showLoadingTimer = 0;
+      if (loader.hidden || hideLoadingTimer) return;
+      hideLoadingTimer = window.setTimeout(() => { loader.hidden = true; loadingStartedAt = 0; hideLoadingTimer = 0; }, Math.max(0, 350 - (performance.now() - loadingStartedAt)));
     }
-    if (detail) $("#radar-loading-detail").textContent = detail;
   }
   function format(value, digits = 1) { return Number(value).toLocaleString("es-ES", { minimumFractionDigits: digits, maximumFractionDigits: digits }); }
   function selectedSatellite() { return radar.byId.get(radar.selectedId); }
@@ -73,16 +71,36 @@
     const response = await fetch("/api/radar?group=all", { signal });
     const result = await response.json();
     if (!response.ok) throw new Error(result.detail || `Error ${response.status}`);
+    // Age of the positions as the CDN sees it (response Date vs generation time), independent of the visitor's clock.
+    const served = Date.parse(response.headers.get("date") || ""), generated = Date.parse(result.generated_at);
+    result.ageMs = Number.isFinite(served) && Number.isFinite(generated) ? Math.max(0, served - generated) : 0;
     return result;
   }
 
+  function prefetchData() {
+    if (prefetched && Date.now() - prefetched.at < 8000) return;
+    const promise = requestRadar();
+    promise.catch(() => { if (prefetched?.promise === promise) prefetched = null; });
+    prefetched = { at: Date.now(), promise };
+  }
+
+  // Intent (hover/focus/touch on the tab): fetch and run the map engine, and request positions.
   function warm() {
     loadLibrary().catch(() => {});
-    if (!prefetched || Date.now() - prefetched.at > 8000) {
-      const promise = requestRadar();
-      promise.catch(() => { if (prefetched?.promise === promise) prefetched = null; });
-      prefetched = { at: Date.now(), promise };
-    }
+    prefetchData();
+  }
+
+  // Idle after the page loads: only fill the HTTP cache (no script execution), so the home view is never slowed down.
+  function warmWhenIdle() {
+    if (navigator.connection?.saveData) return;
+    const run = () => {
+      for (const url of [`/vendor/maplibre/maplibre-gl.js?v=${LIB_VERSION}`, `/vendor/maplibre/maplibre-gl.css?v=${LIB_VERSION}`, "/assets/world_110m_slim.geojson"]) {
+        fetch(url, { priority: "low" }).catch(() => {});
+      }
+      if (!document.hidden) prefetchData();
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 5000 });
+    else window.setTimeout(run, 2500);
   }
 
   function parseSatellites(result) {
@@ -204,7 +222,10 @@
       map.touchZoomRotate.disableRotation();
       map.keyboard.disableRotation();
       radar.map = map;
-      map.on("load", () => { radar.mapLoaded = true; applyData(); applyTrack(); });
+      map.on("load", () => {
+        radar.mapLoaded = true; applyData(); applyTrack();
+        if (!radar.dataError || radar.satellites.length) setInitialLoading(false);
+      });
       map.on("move", () => { updateLatitudeLabels(); placeSelectedRing(); });
       map.on("zoom", updateZoomLabel);
       map.on("dragstart", () => { radar.dragging = true; $("#radar-hover").hidden = true; });
@@ -449,14 +470,15 @@
     radar.request?.abort();
     const controller = new AbortController(), serial = ++radar.serial;
     radar.request = controller;
-    if (!radar.satellites.length) {
-      status("Sincronizando posiciones orbitales…");
-      setInitialLoading(true, "Propagando posiciones desde TLE");
-    }
+    if (!radar.satellites.length) status("Sincronizando posiciones orbitales…");
+    let nextDelay = 15000;
     try {
-      const reusable = prefetched && Date.now() - prefetched.at < 8000 ? prefetched.promise : null;
+      const reusable = prefetched && Date.now() - prefetched.at < 30000 ? prefetched : null;
       prefetched = null;
-      const result = await (reusable || requestRadar(controller.signal));
+      const result = await (reusable ? reusable.promise : requestRadar(controller.signal));
+      // A cached or prefetched copy can already be old: show it now, then refresh sooner.
+      const age = result.ageMs + (reusable ? Date.now() - reusable.at : 0);
+      nextDelay = Math.min(15000, Math.max(1500, 15000 - age));
       if (serial !== radar.serial || !radar.active) return;
       const previousPosition = selectedPosition();
       const parsed = parseSatellites(result);
@@ -474,27 +496,23 @@
       const unavailable = result.unavailable_groups?.length ? ` · grupos no disponibles: ${result.unavailable_groups.join(", ")}` : "";
       const stale = result.stale ? " · TLE de respaldo: precisión reducida" : "";
       radar.sourceNote = `${stale}${unavailable}`;
+      radar.dataError = false;
       updateVisibility();
-      if (radar.satellites.length) {
-        // Keep the loader until the map itself is ready to show the points.
-        setInitialLoading(true, "Preparando el mapa");
-        ensureMap()
-          .then((map) => { if (radar.mapLoaded) setInitialLoading(false); else map.once("load", () => setInitialLoading(false)); })
-          .catch(() => setInitialLoading(false));
-      }
+      if (radar.mapLoaded) setInitialLoading(false);
     } catch (error) {
       if (error.name !== "AbortError" && serial === radar.serial) {
         status(`No se pudieron actualizar las posiciones: ${error.message}. Reintentando…`);
-        if (!radar.satellites.length) setInitialLoading(true, "Sin respuesta orbital · reintentando conexión");
+        if (!radar.satellites.length) { radar.dataError = true; setInitialLoading(true, "Sin respuesta orbital · reintentando conexión"); }
       }
     } finally {
-      if (serial === radar.serial && radar.active) radar.timer = window.setTimeout(refresh, 15000);
+      if (serial === radar.serial && radar.active) radar.timer = window.setTimeout(refresh, nextDelay);
     }
   }
 
   function activate() {
     if (radar.active) return;
     radar.active = true;
+    if (!radar.mapLoaded) setInitialLoading(true, "Cargando el mapa");
     warm();
     ensureMap().then((map) => requestAnimationFrame(() => { map.resize(); map.setMinZoom(minimumZoom()); updateLatitudeLabels(); startSelectedRing(); })).catch(() => {});
     refresh();
@@ -573,6 +591,7 @@
   // Start fetching the library and the positions as soon as the visitor shows intent to open Sat-Radar.
   const radarTab = $("#tab-radar");
   if (radarTab) ["pointerenter", "focus", "touchstart"].forEach((type) => radarTab.addEventListener(type, warm, { once: true, passive: true }));
+  warmWhenIdle();
   new ResizeObserver(resize).observe(stage);
   window.SatRadar = { activate, deactivate, warm };
   if (document.body.classList.contains("radar-mode") && !$("#radar-view").hidden) activate();
