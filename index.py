@@ -29,9 +29,10 @@ _catalog_cache: dict[str, tuple[float, list[dict]]] = {}
 _radar_cache: dict[str, tuple[float, dict]] = {}
 _radar_lock = threading.Lock()
 RADAR_GROUPS = ("stations", "starlink", "geo", "active")
+RADAR_FIELDS = ("id", "name", "group", "latitude", "longitude", "altitude_km", "speed_km_s", "inclination_deg", "period_min", "tle_age_days")
 
 app = FastAPI(title="SatLink Studio API", docs_url=None, redoc_url=None)
-# The radar payload is ~2 MB of repetitive JSON; compressing it is the biggest single speed-up.
+# The radar payload is ~1 MB of JSON rows; compressing it is the biggest single speed-up.
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
 
 
@@ -41,7 +42,7 @@ async def mark_api_responses_non_indexable(request, call_next):
     path = request.url.path
     if path.startswith("/api/"):
         response.headers["X-Robots-Tag"] = "noindex"
-    elif path.startswith(("/fonts/", "/assets/")):
+    elif path.startswith(("/fonts/", "/assets/", "/vendor/")):
         response.headers.setdefault("Cache-Control", "public, max-age=604800")
     elif path.endswith((".js", ".css")) and "v=" in request.url.query:
         response.headers.setdefault("Cache-Control", "public, max-age=86400")
@@ -186,6 +187,9 @@ def get_radar(response: Response, group: str = Query("all")):
         result = propagate_radar(catalogs, now)
         if not result["satellites"]:
             raise HTTPException(status_code=503, detail="No se pudieron calcular posiciones orbitales")
+        # Row arrays instead of one dict per object: far less JSON to build, send and parse.
+        result["fields"] = RADAR_FIELDS
+        result["rows"] = [[satellite[field] for field in RADAR_FIELDS] for satellite in result.pop("satellites")]
         result.update({
             "group": group,
             "generated_at": now.isoformat(),

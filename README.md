@@ -34,9 +34,9 @@ Abre <http://127.0.0.1:8000>.
 
 El frontend está en `public/`; la API y el punto de entrada FastAPI están en `index.py`. Los cálculos orbitales existentes siguen en `src/satlink/core/`.
 
-`GET /api/radar?group=all` devuelve la unión de `stations`, `starlink`, `geo` y `active` sin duplicar números NORAD. También acepta cualquiera de esos grupos por separado. La respuesta indica cuándo se calcularon las posiciones y si se recurrió a TLE de respaldo o faltó algún grupo.
+`GET /api/radar?group=all` devuelve la unión de `stations`, `starlink`, `geo` y `active` sin duplicar números NORAD. También acepta cualquiera de esos grupos por separado. Las posiciones van como filas (`fields` + `rows`) para reducir el tamaño de la respuesta; indica además cuándo se calcularon y si se recurrió a TLE de respaldo o faltó algún grupo.
 
-Al ampliar Sat-Radar a 8× o más, el navegador carga solo las teselas visibles de [OpenTopoMap](https://www.opentopomap.org/about), con relieve SRTM y atribución en el mapa. Si no hay conexión con el proveedor, se mantiene el mapa global simplificado. Puede abrirse una zona concreta con `?radarCenter=43.36,-5.67&radarZoom=128`.
+Sat-Radar se dibuja con [MapLibre GL JS](https://maplibre.org/) (WebGL, alojado en `public/vendor/maplibre/` y cargado solo al abrir la pestaña). Los satélites son una única capa GeoJSON, así que el zoom y el desplazamiento los gestiona la GPU. La vista global usa las costas locales de `public/assets/world_110m_slim.geojson` (Natural Earth, sin peticiones de teselas); a partir de ~11× se superponen teselas oscuras de [CARTO](https://carto.com/attributions) con datos de OpenStreetMap, ambos con atribución en el mapa. Si el proveedor no responde, se mantiene el mapa global. Puede abrirse una zona concreta con `?radarCenter=43.36,-5.67&radarZoom=128`.
 
 ## Desarrollo
 
