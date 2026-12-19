@@ -1,6 +1,7 @@
-from datetime import datetime, timezone
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
 from typing import List, Dict
-import pandas as pd
 import numpy as np
 from skyfield.api import EarthSatellite, load, wgs84
 
@@ -22,7 +23,7 @@ class PassPredictor:
         """
         ground_station = wgs84.latlon(lat, lon, elevation_m=alt_m)
         t0 = self.ts.now()
-        t1 = self.ts.from_datetime(t0.utc_datetime() + pd.Timedelta(days=days))
+        t1 = self.ts.from_datetime(t0.utc_datetime() + timedelta(days=days))
         
         # Búsqueda de eventos orbitales: 0=AOS, 1=Max El, 2=LOS
         times, events = self.satellite.find_events(
@@ -83,6 +84,8 @@ class PassPredictor:
         difference = (self.satellite - ground_station).at(t_skyfield)
         topocentric = difference.altaz()
         
+        import pandas as pd  # deferred: only the DataFrame endpoints need it, keeping cold starts short
+
         return pd.DataFrame({
             "datetime": datetimes,
             "elevation": topocentric[0].degrees,

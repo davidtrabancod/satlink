@@ -151,7 +151,8 @@ def get_radar(response: Response, group: str = Query("all")):
     if group != "all" and group not in GROUPS:
         raise HTTPException(status_code=400, detail="Grupo Sat-Radar no válido")
     response.headers["Cache-Control"] = "public, max-age=5"
-    response.headers["Vercel-CDN-Cache-Control"] = "public, max-age=8"
+    # The CDN keeps serving a slightly old copy while it refreshes in the background, so visitors almost never wait for a cold function.
+    response.headers["Vercel-CDN-Cache-Control"] = "public, max-age=10, stale-while-revalidate=90"
     now = datetime.now(timezone.utc)
     with _radar_lock:
         cached = _radar_cache.get(group)

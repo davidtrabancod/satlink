@@ -1,6 +1,7 @@
+from __future__ import annotations
+
 from datetime import datetime, timezone
 import numpy as np
-import pandas as pd
 from skyfield.api import EarthSatellite, load, wgs84
 
 # Radio medio de la Tierra en kilómetros (WGS84 aproximado)
@@ -75,6 +76,8 @@ class OrbitPropagator:
         t_skyfield = self.ts.from_datetimes(datetimes)
         geocentrics = self.satellite.at(t_skyfield)
         subpoints = wgs84.subpoint(geocentrics)
+
+        import pandas as pd  # deferred: only the DataFrame endpoints need it, keeping cold starts short
 
         return pd.DataFrame({
             "datetime": datetimes,
