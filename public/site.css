@@ -26,6 +26,8 @@ body.night .nebula{opacity:.55}
 .grain{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .glow{position:fixed;left:0;top:0;width:640px;height:640px;margin:-320px 0 0 -320px;border-radius:50%;background:radial-gradient(circle,rgba(215,255,138,.09),transparent 62%);z-index:1;pointer-events:none;will-change:transform}
 body.no-nebula .nebula,body.no-nebula .milky{display:none}
+/* the nebula drift only matters on the home view; elsewhere it just forces constant page recompositing */
+body:not(.tab-sky) .nebula{animation-play-state:paused}
 body.no-grain .grain{display:none}
 body.no-glow .glow{display:none}
 body.no-shimmer .shim{animation:up 1s cubic-bezier(.2,.8,.2,1) forwards;background:none;color:var(--lime);-webkit-text-fill-color:var(--lime)}
