@@ -26,13 +26,13 @@
   <link rel="preload" href="/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/radar.css?v=sat-redesign-v6">
-  <link rel="stylesheet" href="/site.css?v=sat-redesign-v6">
+  <link rel="stylesheet" href="/radar.css?v=sat-redesign-v7">
+  <link rel="stylesheet" href="/site.css?v=sat-redesign-v7">
   <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script>
   <script defer src="/_vercel/insights/script.js"></script>
-  <script src="/sky.js?v=sat-redesign-v6" defer></script>
-  <script src="/app.js?v=sat-redesign-v6" defer></script>
-  <script src="/radar.js?v=sat-redesign-v6" defer></script>
+  <script src="/sky.js?v=sat-redesign-v7" defer></script>
+  <script src="/app.js?v=sat-redesign-v7" defer></script>
+  <script src="/radar.js?v=sat-redesign-v7" defer></script>
 </head>
 <body class="tab-sky">
   <canvas id="sky" aria-hidden="true"></canvas>
@@ -148,7 +148,7 @@
             <div class="radar-detail-grid"><div><span>LATITUD</span><strong id="radar-detail-lat">—</strong></div><div><span>LONGITUD</span><strong id="radar-detail-lon">—</strong></div><div><span>ALTITUD</span><strong id="radar-detail-alt">—</strong></div><div><span>VELOCIDAD</span><strong id="radar-detail-speed">—</strong></div><div><span>INCLINACIÓN</span><strong id="radar-detail-inc">—</strong></div><div><span>PERIODO</span><strong id="radar-detail-period">—</strong></div></div>
             <button id="radar-open-satellite" class="radar-open-satellite" type="button">Abrir ficha orbital <span aria-hidden="true">↗</span></button>
           </aside>
-          <div id="radar-topo-credit" class="radar-topo-credit">Mapa: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a> · Costas: Natural Earth</div>
+          <div id="radar-topo-credit" class="radar-topo-credit">Datos: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>, SRTM · Mapa: © <a href="https://www.opentopomap.org/about" target="_blank" rel="noopener noreferrer">OpenTopoMap</a> (CC-BY-SA) · Costas: Natural Earth</div>
           <div class="radar-map-bottom"><div class="radar-legend"><span data-radar-legend="stations"><i class="radar-legend-dot stations"></i> ESTACIONES</span><span data-radar-legend="starlink"><i class="radar-legend-dot starlink"></i> STARLINK</span><span data-radar-legend="geo"><i class="radar-legend-dot geo"></i> GEO</span><span data-radar-legend="active"><i class="radar-legend-dot active"></i> OTROS ACTIVOS</span></div><span id="radar-coordinates">MOVER CURSOR PARA EXPLORAR</span></div>
         </div>
         <div class="radar-foot"><span id="radar-status" role="status" aria-live="polite">Preparando red orbital…</span><span>POSICIONES PROPAGADAS DESDE TLE · ACTUALIZACIÓN CADA 10 S</span></div>

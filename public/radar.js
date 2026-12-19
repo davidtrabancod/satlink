@@ -11,7 +11,7 @@
   const groupNames = { stations: "GRUPO ESTACIONES", starlink: "STARLINK", geo: "ÓRBITA GEO", active: "SATÉLITE ACTIVO" };
   const maxZoom = 14;
   const detailTilesFromZoom = 3.5;
-  const tileUrl = "https://basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}.png";
+  const tileUrls = ["a", "b", "c"].map((host) => `https://${host}.tile.opentopomap.org/{z}/{x}/{y}.png`);
   const viewParams = new URLSearchParams(window.location.search);
   const initialCenter = viewParams.get("radarCenter")?.split(",").map(Number);
   const initialZoom = Number(viewParams.get("radarZoom"));
@@ -144,7 +144,7 @@
       sources: {
         graticule: { type: "geojson", data: graticule() },
         land: { type: "geojson", data: "/assets/world_110m_slim.geojson", tolerance: 0.6 },
-        detail: { type: "raster", tiles: [tileUrl], tileSize: 256, maxzoom: 16, minzoom: 0 },
+        detail: { type: "raster", tiles: tileUrls, tileSize: 256, maxzoom: 17, minzoom: 0 },
         sats: { type: "geojson", data: emptyCollection, buffer: 8, tolerance: 0 },
         track: { type: "geojson", data: emptyCollection },
       },
@@ -157,7 +157,7 @@
           id: "detail", type: "raster", source: "detail", minzoom: detailTilesFromZoom,
           paint: {
             "raster-opacity": ["interpolate", ["linear"], ["zoom"], detailTilesFromZoom, 0, detailTilesFromZoom + 1.8, 1],
-            "raster-saturation": -1, "raster-brightness-max": 0.78, "raster-contrast": 0.12, "raster-fade-duration": 150,
+            "raster-saturation": -1, "raster-brightness-max": 0.42, "raster-contrast": 0.25, "raster-fade-duration": 150,
           },
         },
         {
