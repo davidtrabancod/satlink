@@ -17,7 +17,6 @@ Si el dominio público cambia, actualizar las referencias en:
 - `/radar-de-satelites` — mapa de los grupos indexados
 - `/satelites-en-directo` — seguimiento de ISS, Starlink y otros objetos
 - `/prediccion-de-pases` — visibilidad desde la estación
-- `/enlace-satelital-doppler` — análisis de radiofrecuencia
 - `/about-us` — descripción del proyecto, herramientas y procedencia de los datos
 
 Cada página tiene título, descripción, H1, canonical, datos de Open Graph/Twitter, datos estructurados y enlaces HTML entre páginas. El contenido explica que las posiciones son cálculos basados en TLE, no telemetría directa.

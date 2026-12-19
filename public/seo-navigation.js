@@ -1,6 +1,6 @@
 (() => {
   // Return links: send the visitor back to the console view they were using.
-  const allowedViews = new Set(["tracker", "sky", "passes", "rf", "radar"]);
+  const allowedViews = new Set(["sky", "passes", "radar"]);
   let lastView = null;
   try { lastView = window.sessionStorage.getItem("satlinkActiveView"); } catch (_) {}
   if (allowedViews.has(lastView)) {
