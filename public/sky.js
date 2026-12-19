@@ -32,7 +32,7 @@
 
   /* ---------- starfield ---------- */
   var W = 0, H = 0, DPR = 1, stars = [], shoots = [], nextShoot = 2.5, dtGlobal = .016;
-  var mouse = { nx: 0, ny: 0, x: innerWidth / 2, y: innerHeight / 2 };
+  var mouse = { nx: 0, ny: 0, x: innerWidth / 2, y: innerHeight / 2 }, parX = 0, parY = 0;
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; }
   var COLS = ["255,255,255", "255,255,255", "200,215,255", "200,215,255", "255,235,210", "215,255,138"];
@@ -53,7 +53,7 @@
   var camOff = 0, camV = 0, nightK = 0;
   function drawSky(t) {
     sc.clearRect(0, 0, W, H);
-    var mx = fx.parallax ? mouse.nx : 0, my = fx.parallax ? mouse.ny : 0, i, s, x, y, a, boost = 1 + .3 * nightK;
+    var mx = fx.parallax ? parX : 0, my = fx.parallax ? parY : 0, i, s, x, y, a, boost = 1 + .3 * nightK;
     var streak = Math.abs(camV) > .9, dir = camV < 0 ? 1 : -1, sf = Math.min(5, Math.abs(camV) - .9);
     for (i = 0; i < stars.length; i++) {
       s = stars[i]; x = s.x + camOff * s.d * 1800 - mx * s.d * 500; y = s.y - my * s.d * 500;
@@ -476,7 +476,7 @@
 
   /* ---------- loop ---------- */
   var starsDirty = true, glow = $("glow"), gx = innerWidth / 2, gy = innerHeight / 2, last = performance.now(), running = true, fc = 0, ft = 0, fpsEl = $("fps"), frameN = 0, Lprev = L0;
-  addEventListener("pointermove", function (e) { mouse.x = e.clientX; mouse.y = e.clientY; mouse.nx = e.clientX / innerWidth * 2 - 1; mouse.ny = e.clientY / innerHeight * 2 - 1; if (fx.glow) wake(); }, { passive: true });
+  addEventListener("pointermove", function (e) { mouse.x = e.clientX; mouse.y = e.clientY; mouse.nx = e.clientX / innerWidth * 2 - 1; mouse.ny = e.clientY / innerHeight * 2 - 1; if (fx.glow || fx.parallax) wake(); }, { passive: true });
   function frame(now) {
     if (document.hidden) { running = false; return; }
     var dt = Math.min(.05, (now - last) / 1000); last = now; dtGlobal = dt; tt += dt; frameN++;
@@ -485,13 +485,19 @@
       updateCam(dt);
       var dL = L0 - Lprev; Lprev = L0; camOff -= dL; camV += (dL / dt - camV) * (1 - Math.exp(-dt * 10));
     } else { Lprev = L0; camV *= .9; }
-    /* off the home view the starfield is static: paint it once (tab change, resize, effects toggle) so a periodic full-screen canvas repaint never competes with the maps */
-    if (fx.stars && (skyTab || starsDirty)) { drawSky(tt); starsDirty = false; }
+    /* parallax follows the pointer with easing on every view; off the home view the starfield is repainted only while it is actually moving (or on tab change, resize, effects toggle) */
+    var k = 1 - Math.exp(-dt * 9), moving = false;
+    if (fx.parallax) {
+      parX += (mouse.nx - parX) * k; parY += (mouse.ny - parY) * k;
+      moving = Math.abs(mouse.nx - parX) > .0015 || Math.abs(mouse.ny - parY) > .0015;
+      if (moving) starsDirty = true;
+    }
+    if (fx.stars && (skyTab || starsDirty)) { drawSky(skyTab ? tt : 0); starsDirty = false; }
     if (skyTab) drawGlobe(tt);
     if (fx.glow) { gx += (mouse.x - gx) * .12; gy += (mouse.y - gy) * .12; glow.style.transform = "translate3d(" + gx.toFixed(1) + "px," + gy.toFixed(1) + "px,0)"; }
     fc++; ft += dt; if (ft >= .5) { if (!fxPanel.hidden) fpsEl.textContent = Math.round(fc / ft) + " FPS · " + stars.length + " estrellas · " + dots.length + " puntos · " + lights.length + " luces"; fc = 0; ft = 0; }
     /* idle off the home view: nothing animates there, so stop the loop until something wakes it */
-    if (!skyTab && !fx.glow) { running = false; return; }
+    if (!skyTab && !fx.glow && !moving) { running = false; return; }
     requestAnimationFrame(frame);
   }
   function wake() { if (!running && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
